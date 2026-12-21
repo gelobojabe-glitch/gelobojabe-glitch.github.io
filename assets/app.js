@@ -6,7 +6,6 @@
     yb2025:'assets/img/yb2025.jpg',
     banner:'assets/img/banner.jpg',
     bib:'assets/img/bib.jpg',
-    me:'assets/img/me.jpg',
   };
   const designs = [
     ['banner','Computer Systems Servicing banner','Outdoor banner · 96 × 36 in','md:col-span-2 lg:col-span-3'],
@@ -245,8 +244,6 @@
     if(lb.showModal) lb.showModal(); else lb.setAttribute('open','');
   });
   lb.addEventListener('click',e=>{ if(e.target===lb||e.target.closest('[data-close-lb]')) lb.close(); });
-
-  document.getElementById('mePhoto').src = IMG.me;
 
   if (window.lucide) lucide.createIcons();
   document.getElementById('year').textContent = new Date().getFullYear();
