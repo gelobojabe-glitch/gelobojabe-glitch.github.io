@@ -7,14 +7,12 @@
     banner:'assets/img/banner.jpg',
     bib:'assets/img/bib.jpg',
     me:'assets/img/me.jpg',
-    billboard:'assets/img/billboard.jpg'
   };
   const designs = [
-    ['banner','Computer Systems Servicing banner','Outdoor banner · 96 × 36 in','md:col-span-2'],
+    ['banner','Computer Systems Servicing banner','Outdoor banner · 96 × 36 in','md:col-span-2 lg:col-span-3'],
     ['yb2026','Yearbook 2026 cover','Dominican College of Sta. Rosa','' ],
     ['yb2025','Yearbook 2025 cover','Dominican College of Sta. Rosa','' ],
-    ['billboard','Philosophy, vision & mission billboard','Large-format print',''],
-    ['bib','Running Fest race bibs','Event print · A4','']
+    ['bib','Running Fest race bibs','Event print · A4','md:col-span-2 lg:col-span-1']
   ];
 
   const skillsDev = [
