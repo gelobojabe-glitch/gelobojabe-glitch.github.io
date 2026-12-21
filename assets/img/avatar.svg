@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Animated cartoon avatar of Mark">
+<style>
+.av-head{animation:av-bob 4s ease-in-out infinite;transform-origin:200px 270px;transform-box:view-box}
+.av-body{animation:av-breathe 4s ease-in-out infinite;transform-origin:200px 400px;transform-box:view-box}
+.av-glint{animation:av-glint 3.6s ease-in-out infinite;transform-box:view-box}
+.av-brow{animation:av-brow 6s ease-in-out infinite}
+@keyframes av-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-1.5deg)}}
+@keyframes av-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+@keyframes av-glint{0%,55%{transform:translateX(-40px)}80%,100%{transform:translateX(130px)}}
+@keyframes av-brow{0%,86%,100%{transform:translateY(0)}90%,95%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.av-head,.av-body,.av-glint,.av-brow{animation:none}}
+</style>
+<defs>
+  <linearGradient id="avBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#6366F1"/></linearGradient>
+  <linearGradient id="avLens" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f2f"/><stop offset="1" stop-color="#120d0d"/></linearGradient>
+  <clipPath id="avCircle"><circle cx="200" cy="200" r="200"/></clipPath>
+  <clipPath id="avLenses"><rect x="146" y="160" width="48" height="34" rx="14"/><rect x="206" y="160" width="48" height="34" rx="14"/></clipPath>
+</defs>
+<g clip-path="url(#avCircle)">
+  <rect width="400" height="400" fill="url(#avBg)"/>
+  <circle cx="320" cy="80" r="60" fill="#fff" opacity=".08"/>
+  <circle cx="70" cy="330" r="90" fill="#fff" opacity=".06"/>
+
+  <g class="av-body">
+    <!-- neck -->
+    <path d="M176 238 L176 300 Q200 316 224 300 L224 238 Z" fill="#B47A4F"/>
+    <!-- t-shirt -->
+    <path d="M58 400 C66 330 118 296 178 292 Q200 306 222 292 C282 296 334 330 342 400 Z" fill="#F8FAFC"/>
+    <path d="M176 292 Q200 312 224 292" fill="none" stroke="#E2E8F0" stroke-width="7" stroke-linecap="round"/>
+    <path d="M96 352 Q110 372 112 400" fill="none" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
+    <path d="M304 352 Q290 372 288 400" fill="none" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
+    <!-- bag strap -->
+    <path d="M270 296 L132 400" stroke="#111827" stroke-width="18" stroke-linecap="round"/>
+    <path d="M270 296 L132 400" stroke="#374151" stroke-width="3" stroke-dasharray="6 8" opacity=".6"/>
+  </g>
+
+  <g class="av-head">
+    <!-- ears -->
+    <ellipse cx="136" cy="186" rx="13" ry="19" fill="#C58A5B"/>
+    <ellipse cx="264" cy="186" rx="13" ry="19" fill="#C58A5B"/>
+    <!-- face -->
+    <path d="M142 150 Q142 98 200 98 Q258 98 258 150 L257 196 Q254 248 200 262 Q146 248 143 196 Z" fill="#C58A5B"/>
+    <!-- cheek shading -->
+    <path d="M150 212 Q160 244 200 256 Q178 238 170 206 Z" fill="#B47A4F" opacity=".45"/>
+    <!-- hair -->
+    <path d="M141 176 Q138 150 146 140 L146 176 Z" fill="#2b2b31" opacity=".85"/>
+    <path d="M259 176 Q262 150 254 140 L254 176 Z" fill="#2b2b31" opacity=".85"/>
+    <path d="M140 150 Q126 102 162 82 Q198 62 240 74 Q282 90 262 150 Q258 130 246 124 Q238 138 220 128 Q204 142 186 130 Q168 140 156 130 Q144 140 140 150 Z" fill="#111114"/>
+    <path d="M160 84 Q176 60 206 66 Q186 72 180 88 Z" fill="#26262b"/>
+    <path d="M214 70 Q244 66 258 90 Q238 80 226 86 Z" fill="#26262b"/>
+    <path d="M150 112 Q164 96 186 100" fill="none" stroke="#2f2f36" stroke-width="3" stroke-linecap="round"/>
+    <!-- eyebrows -->
+    <g class="av-brow">
+      <path d="M154 154 Q170 147 188 152" fill="none" stroke="#111114" stroke-width="6" stroke-linecap="round"/>
+      <path d="M212 152 Q230 147 246 154" fill="none" stroke="#111114" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <!-- sunglasses -->
+    <path d="M136 176 L146 172 M264 176 L254 172" stroke="#9CA3AF" stroke-width="3" stroke-linecap="round"/>
+    <rect x="146" y="160" width="48" height="34" rx="14" fill="url(#avLens)" stroke="#A8A29E" stroke-width="2.5"/>
+    <rect x="206" y="160" width="48" height="34" rx="14" fill="url(#avLens)" stroke="#A8A29E" stroke-width="2.5"/>
+    <path d="M194 172 Q200 166 206 172" fill="none" stroke="#A8A29E" stroke-width="2.5"/>
+    <g clip-path="url(#avLenses)">
+      <g class="av-glint"><rect x="150" y="150" width="14" height="60" fill="#fff" opacity=".6" transform="rotate(20 157 180)"/></g>
+    </g>
+    <path d="M152 168 Q158 163 166 163" fill="none" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+    <path d="M212 168 Q218 163 226 163" fill="none" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+    <!-- nose -->
+    <path d="M200 196 Q207 214 198 219" fill="none" stroke="#9A633D" stroke-width="3" stroke-linecap="round"/>
+    <!-- mouth -->
+    <path d="M186 233 Q200 241 214 233" fill="none" stroke="#6B3519" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</g>
+</svg>
