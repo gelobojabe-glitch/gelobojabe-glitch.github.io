@@ -37,22 +37,22 @@
 
   const projects = [
     {
+      title:'POS & Inventory System',
+      icon:'shopping-cart',
+      desc:'An end-to-end point-of-sale and inventory tracking solution designed to streamline transactions, monitor stock levels in real time, and generate clear operational reports.',
+      tags:['Full-Stack','Database','Reporting','UI Design'],
+      meta:'Founder & Developer · 2026',
+      mock:'posWide',
+      wide:true
+    },
+    {
       title:'Edulink Document Request Portal',
       icon:'file-check-2',
       desc:'An online portal for private schools in the Philippines where students and alumni request official documents (TOR, Form 137, diplomas), pay through GCash, and track their status. Registrar staff verify payments, update progress and export records from a PIN-protected dashboard, with optional Supabase cloud sync.',
       tags:['HTML','Tailwind CSS','JavaScript','Supabase','GCash Flow'],
       meta:'Developer · 2026',
       mock:'edulink',
-      code:'https://github.com/gelobojabe-glitch/school-doc-portal.2',
-      wide:true
-    },
-    {
-      title:'POS & Inventory System',
-      icon:'shopping-cart',
-      desc:'An end-to-end point-of-sale and inventory tracking solution designed to streamline transactions, monitor stock levels in real time, and generate clear operational reports.',
-      tags:['Full-Stack','Database','Reporting','UI Design'],
-      meta:'Founder & Developer · 2026',
-      mock:'pos'
+      code:'https://github.com/gelobojabe-glitch/school-doc-portal.2'
     },
     {
       title:'Vendo Printing Machine',
@@ -138,6 +138,40 @@
       </div>`
   };
 
+  mocks.posWide = `
+    <div class="flex h-full flex-col p-4 sm:p-5 text-[11px]">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2"><span class="grid h-6 w-6 place-items-center rounded-md bg-cyan font-mono text-[10px] font-medium text-bg">P</span><span class="font-display text-sm font-semibold text-ink">Point of Sale</span><span class="hidden rounded bg-line px-1.5 py-0.5 font-mono text-[9px] text-mute sm:inline">Counter 1</span></div>
+        <div class="flex items-center gap-1.5">
+          <span class="rounded-md border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-mono text-[9px] text-amber-300">2 low stock</span>
+          <span class="flex items-center gap-1 rounded-md border border-line px-2 py-0.5 font-mono text-[9px] text-mute"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>synced</span>
+        </div>
+      </div>
+      <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <div class="flex min-h-0 flex-col gap-2">
+          <div class="flex items-center gap-2 rounded-md border border-line bg-bg/70 px-2.5 py-1.5"><svg class="h-3 w-3 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="font-mono text-[10px] text-mute">Scan barcode or search item…</span></div>
+          <div class="grid flex-1 grid-cols-3 gap-2">
+            ${[['Coffee 3-in-1','12.00',48,'from-amber-500/40'],['Bottled water','20.00',96,'from-sky-400/40'],['Bread loaf','65.00',4,'from-orange-400/40'],['Instant noodles','16.00',120,'from-rose-400/40'],['Canned tuna','38.00',3,'from-teal-400/40'],['Rice 1 kg','58.00',35,'from-lime-400/30']].map(([n,p,q,g])=>`
+              <div class="flex flex-col justify-between rounded-lg border border-line bg-gradient-to-br ${g} to-panel p-2">
+                <span class="truncate leading-tight text-ink">${n}</span>
+                <span class="mt-1 flex items-end justify-between"><span class="font-mono text-[10px] text-ink">₱${p}</span><span class="font-mono text-[9px] ${q<5?'text-amber-300':'text-mute'}">${q} left</span></span>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="flex min-h-0 flex-col rounded-lg border border-line bg-bg/80 p-2.5">
+          <div class="mb-1.5 flex justify-between font-mono text-[9px] text-mute"><span>CURRENT SALE</span><span>#0428</span></div>
+          ${[['Coffee 3-in-1','×4','48.00'],['Bottled water','×2','40.00'],['Bread loaf','×1','65.00'],['Canned tuna','×2','76.00']].map(([n,q,t])=>`
+            <div class="flex justify-between border-b border-line/70 py-1"><span class="text-ink">${n} <span class="text-mute">${q}</span></span><span class="font-mono text-ink">${t}</span></div>`).join('')}
+          <div class="mt-auto space-y-0.5 pt-2 font-mono text-[10px]">
+            <div class="flex justify-between text-mute"><span>Subtotal</span><span>229.00</span></div>
+            <div class="flex justify-between text-sm font-medium text-cyan"><span>TOTAL</span><span>₱229.00</span></div>
+          </div>
+          <div class="mt-2 grid grid-cols-[1fr_auto] gap-1.5"><span class="rounded-md bg-cyan py-1.5 text-center font-medium text-bg">Charge ₱229.00</span><span class="rounded-md border border-line px-2 py-1.5 text-mute">Report</span></div>
+        </div>
+      </div>
+      <span class="mt-2 font-mono text-[9px] text-mute/70">Interface preview · sample items</span>
+    </div>`;
+
   mocks.edulink = `
     <div class="relative h-full w-full overflow-hidden">
       <img src="assets/img/edulink-admin.jpg" alt="Edulink registrar dashboard showing request totals and a table of document requests" class="absolute left-4 top-4 w-[86%] rounded-lg shadow-2xl shadow-black/60 ring-1 ring-line" loading="lazy">
@@ -172,9 +206,9 @@
 
   document.getElementById('projectGrid').innerHTML = projects.map((p,i)=>`
     <article class="reveal glass group flex ${p.wide?'flex-col md:col-span-2 lg:flex-row':'flex-col'} overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1.5 hover:border-cyan/40 hover:shadow-[0_20px_60px_-20px_rgba(56,189,248,.35)]" style="transition-delay:${i*60}ms">
-      <div class="relative ${p.wide?'h-[240px] sm:h-[320px] lg:h-auto lg:min-h-[360px] lg:w-[58%] lg:flex-none lg:border-b-0 lg:border-r':'h-[200px]'} overflow-hidden border-b border-line bg-[radial-gradient(ellipse_at_top,#1E293B_0%,#0B0F17_70%)]" aria-hidden="true">
+      <div class="relative ${p.mock==='posWide'?'h-[500px] sm:h-[340px] lg:h-auto':p.wide?'h-[240px] sm:h-[320px] lg:h-auto lg:min-h-[360px] lg:w-[58%] lg:flex-none lg:border-b-0 lg:border-r':'h-[200px]'} overflow-hidden border-b border-line bg-[radial-gradient(ellipse_at_top,#1E293B_0%,#0B0F17_70%)]" aria-hidden="true">
         <div class="h-full transition duration-500 group-hover:scale-[1.03]">${mocks[p.mock]}</div>
-        <span class="absolute right-3 top-3 font-mono text-[10px] text-mute/70">preview</span>
+        ${p.mock==='posWide'?'':'<span class="absolute right-3 top-3 font-mono text-[10px] text-mute/70">preview</span>'}
       </div>
       <div class="flex flex-1 flex-col p-6">
         <div class="mb-3 flex items-center gap-2.5">
