@@ -60,6 +60,16 @@
       mock:'vendo'
     },
     {
+      title:'Asian Dances Interactive Module',
+      icon:'book-open',
+      desc:'A 24-page interactive flipbook that teaches six dances from the Philippines and Thailand, made for a teacher client. Students turn the pages, watch the videos, write their answers and take a 20-item post-test with automatic scoring. An offline version covers the lessons and quiz without internet.',
+      tags:['Instructional Design','Canva','HTML','JavaScript','Offline-Ready'],
+      meta:'Designer & Developer · 2026',
+      mock:'dances',
+      wide:true,
+      live:'https://asian-dances-module.netlify.app'
+    },
+    {
       title:'Master Database for School Accreditation',
       icon:'folder-search',
       desc:'A centralized, structured database platform built to organize, track, and retrieve institutional documents and compliance records efficiently during accreditation.',
@@ -182,6 +192,15 @@
       <img src="${IMG.yb2026}" alt="Yearbook 2026 cover" class="relative left-6 h-[172px] w-auto rotate-3 rounded-sm shadow-2xl shadow-black/70 ring-1 ring-line" loading="lazy">
     </div>`;
 
+  mocks.dances = `
+    <div class="relative flex h-full items-center justify-center p-4">
+      <div class="flex shadow-2xl shadow-black/60 dances-spread">
+        <img src="assets/img/dances-p2.jpg" alt="" class="h-full w-auto" loading="lazy">
+        <img src="assets/img/dances-p3.jpg" alt="" class="h-full w-auto" loading="lazy">
+      </div>
+      <img src="assets/img/dances-cover.jpg" alt="" class="absolute -rotate-6 rounded-sm shadow-2xl shadow-black/70 ring-1 ring-line dances-cover" loading="lazy">
+    </div>`;
+
   /* ---------- Render ---------- */
   document.getElementById('expList').innerHTML = experience.map(([ic,role,org,date,desc])=>`
     <li class="relative pb-10 last:pb-0">
@@ -218,6 +237,8 @@
         <div class="mt-auto flex gap-2 pt-6">
           ${p.code ? `<a href="${p.code}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="View code for ${p.title} on GitHub">
             <i data-lucide="github" class="h-4 w-4"></i> View code
+          </a>` : p.live ? `<a href="${p.live}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="Open ${p.title} in a new tab">
+            <i data-lucide="external-link" class="h-4 w-4"></i> Open the module
           </a>` : p.design ? `<a href="#design" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan">
             <i data-lucide="images" class="h-4 w-4"></i> See the designs
           </a>` : `<a href="#contact" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="Ask Mark about ${p.title}">
