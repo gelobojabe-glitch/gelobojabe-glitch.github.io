@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EskwelaDocs - School documents made easy</title>
+    <link rel="manifest" href="app.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="icons/app-192.png">
+    <link rel="apple-touch-icon" href="icons/app-apple-180.png">
+    <meta name="apple-mobile-web-app-title" content="EskwelaDocs">
+    <meta name="theme-color" content="#3a1d2c">
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: window.ESKWELADOCS_COLORS } }
+        }
+    </script>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- HEADER -->
+    <header class="bg-head text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-2 rounded-lg text-head shadow-sm">
+                    <i id="defaultLogo" class="fa-solid fa-file-circle-check text-2xl"></i>
+                    <img id="schoolLogo" alt="School logo" class="hidden w-9 h-9 object-contain">
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl leading-tight" data-setting="portalName">EskwelaDocs</h1>
+                    <p class="text-sm text-slate-300"><span data-setting="schoolName"></span><span class="hidden sm:inline"> • <span data-setting="tagline"></span></span></p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button type="button" id="installBtn" onclick="installApp()" class="hidden shrink-0 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap"><i class="fa-solid fa-download"></i> Install<span class="hidden sm:inline"> app</span></button>
+                <div id="statusBadge" class="hidden sm:flex items-center gap-2 bg-black/25 text-emerald-400 text-sm px-3 py-1.5 rounded-lg font-medium border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="statusBadgeText">Demo Mode</span>
+                </div>
+                <div class="hidden md:flex items-center gap-1.5 bg-black/25 text-emerald-400 text-sm px-3 py-1.5 rounded-lg font-medium border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span data-setting="schoolYear">SY 2026-2027</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <div class="flex space-x-8">
+                <button onclick="switchTab('request')" id="tabBtnRequest" class="py-3.5 px-1 border-b-2 border-brand-600 font-semibold text-sm text-brand-600 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square"></i> Request
+                </button>
+                <button onclick="switchTab('track')" id="tabBtnTrack" class="py-3.5 px-1 border-b-2 border-transparent font-medium text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass"></i> Track
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)]"></div>
+
+        <div id="demoBanner" class="space-y-2 hidden mb-6 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm p-4">
+            <b>Demo mode.</b> Requests stay in this browser and are not sent to the registrar. Do not pay or enter real student information.
+        </div>
+
+        <div id="closedBanner" class="hidden mb-6 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm p-4">
+            <b id="closedTitle">Online requests are not open yet.</b> Please do not send any payment. Contact the registrar for updates. If you already have a request, you can still check it under <b>Track</b>.
+        </div>
+
+        <!-- TAB 1: REQUEST FORM -->
+        <div id="viewRequest">
+            <div id="formCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-10">
+                <h2 class="text-2xl font-bold text-slate-900">Request school documents</h2>
+                <ol id="stepBar" aria-label="Progress" class="flex my-6">
+                    <li id="stepDot1" class="flex-1 text-center">
+                        <span class="step-num mx-auto flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold">1</span>
+                        <span class="step-name block text-sm mt-1.5">Details</span>
+                    </li>
+                    <li id="stepDot2" class="flex-1 text-center">
+                        <span class="step-num mx-auto flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold">2</span>
+                        <span class="step-name block text-sm mt-1.5">Documents</span>
+                    </li>
+                    <li id="stepDot3" class="flex-1 text-center">
+                        <span class="step-num mx-auto flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold">3</span>
+                        <span class="step-name block text-sm mt-1.5">Payment</span>
+                    </li>
+                </ol>
+
+                <form id="requestForm" onsubmit="nextStep(event)" novalidate>
+
+                    <!-- STEP 1: DETAILS -->
+                    <section id="step1" class="space-y-5">
+                        <h3 tabindex="-1" class="text-lg font-bold text-slate-900 outline-none">Your details</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="fullName" class="block text-sm font-semibold text-slate-700 mb-1.5">Full name</label>
+                                <input type="text" id="fullName" required maxlength="200" autocomplete="name" placeholder="Juan Dela Cruz" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                            <div>
+                                <label for="studentId" class="block text-sm font-semibold text-slate-700 mb-1.5">Student number or LRN</label>
+                                <input type="text" id="studentId" required maxlength="200" placeholder="2023-10492" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                            <div>
+                                <label for="contactNumber" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile number</label>
+                                <input type="tel" id="contactNumber" required inputmode="numeric" autocomplete="tel-national" placeholder="09XXXXXXXXX" pattern="09[0-9]{9}" maxlength="11" title="11 digits, starting with 09" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                            <div>
+                                <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email address</label>
+                                <input type="email" id="email" required maxlength="200" autocomplete="email" placeholder="juan@example.com" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                            <div>
+                                <label for="academicLevel" class="block text-sm font-semibold text-slate-700 mb-1.5">Program or level</label>
+                                <select id="academicLevel" required  class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                                    <option value="">Choose one</option>
+                                    <option value="Senior High School">Senior High School</option>
+                                    <option value="College / Undergraduate">College / Undergraduate</option>
+                                    <option value="Alumni / Graduate">Alumni / Graduate</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="yearAttended" class="block text-sm font-semibold text-slate-700 mb-1.5">Year last attended or graduated</label>
+                                <input type="text" id="yearAttended" required inputmode="numeric" placeholder="2025" pattern="(19|20)[0-9]{2}" maxlength="4" title="A 4-digit year" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" id="step1Next" class="w-full sm:w-auto bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-md text-base disabled:opacity-60 disabled:cursor-not-allowed">Next: Documents</button>
+                        </div>
+                    </section>
+
+                    <!-- STEP 2: DOCUMENTS -->
+                    <section id="step2" class="hidden space-y-6">
+                        <div>
+                            <h3 tabindex="-1" class="text-lg font-bold text-slate-900 outline-none">Which documents do you need?</h3>
+                            <p class="text-sm text-slate-600">Tick all that you need.</p>
+                        </div>
+                        <div id="documentList" class="space-y-3">
+                            <p class="text-sm text-slate-500">Loading documents...</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="purpose" class="block text-sm font-semibold text-slate-700 mb-1.5">What is it for?</label>
+                                <select id="purpose" required  class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition">
+                                    <option value="">Choose one</option>
+                                    <option value="Employment">Employment</option>
+                                    <option value="Further Studies">Further studies or transfer</option>
+                                    <option value="Board Exam">Board exam or PRC</option>
+                                    <option value="Personal Copy">Personal copy</option>
+                                </select>
+                            </div>
+                        </div>
+                        <fieldset>
+                            <legend class="text-sm font-semibold text-slate-700 mb-2">How will you get it?</legend>
+                            <div id="deliveryList" class="space-y-3"></div>
+                        </fieldset>
+                        <div id="deliveryAddressWrap" class="hidden space-y-4">
+                            <div class="space-y-3">
+                                <p class="text-sm font-semibold text-slate-700">Where should we send it?</p>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <button type="button" id="locateBtn" onclick="useMyLocation()" class="px-4 py-3 rounded-xl border border-brand-600 text-brand-700 font-semibold hover:bg-brand-50 disabled:opacity-60"><i class="fa-solid fa-location-crosshairs"></i> Use my current location</button>
+                                    <button type="button" id="findBtn" onclick="findAddress()" class="px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-60"><i class="fa-solid fa-magnifying-glass"></i> Find my typed address</button>
+                                </div>
+                                <div id="map" class="hidden h-72 rounded-xl border border-slate-300 z-0" role="application" aria-label="Map. The address box below works without it."></div>
+                                <p id="mapHint" class="text-sm text-slate-600">Or tap the map to place the pin. Drag it to the exact spot.</p>
+                                <button type="button" id="clearPinBtn" onclick="setPin(null)" class="hidden text-sm font-semibold text-rose-600 underline">Remove the pin</button>
+                            </div>
+                            <div>
+                                <label for="deliveryAddress" class="block text-sm font-semibold text-slate-700 mb-1.5">Complete delivery address</label>
+                                <textarea id="deliveryAddress" rows="3" maxlength="500" placeholder="House no., street, barangay, city or municipality, province, ZIP code" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition"></textarea>
+                                <p class="text-sm text-slate-600 mt-1">Please add your house number, barangay and a landmark. The map often misses these.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 flex items-center justify-between gap-4">
+                            <div>
+                                <span class="text-sm font-semibold text-slate-600">Total</span>
+                                <p id="feeNote" class="hidden text-sm text-slate-500"></p>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-brand-600" id="totalDisplay">₱0.00</div>
+                        </div>
+                        <div class="flex justify-between gap-3 pt-2">
+                            <button type="button" onclick="goStep(1)" class="px-5 py-3.5 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 text-base">Back</button>
+                            <button type="submit" class="flex-1 sm:flex-none bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-md text-base disabled:opacity-60 disabled:cursor-not-allowed">Next: Payment</button>
+                        </div>
+                    </section>
+
+                    <!-- STEP 3: PAYMENT -->
+                    <section id="step3" class="hidden space-y-6">
+                        <h3 tabindex="-1" class="text-lg font-bold text-slate-900 outline-none">Review and pay</h3>
+                        <div id="reviewBox" class="bg-slate-50 rounded-xl border border-slate-200 p-5 text-base"></div>
+
+                        <div class="space-y-3">
+                            <p class="text-base text-slate-700"><b>1.</b> Send exactly <b id="modalAmount" class="text-slate-900">₱0.00</b> using one of these:</p>
+                            <div id="methodList" role="radiogroup" aria-label="Payment method" class="flex flex-wrap gap-2"></div>
+                            <div class="p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-5">
+                                <img id="payQr" alt="Payment QR code" class="hidden w-48 h-48 object-contain rounded-lg bg-white p-1 border border-slate-200">
+                                <div class="text-center sm:text-left">
+                                    <p class="text-sm text-slate-600">Send payment to</p>
+                                    <p class="text-lg font-bold text-slate-900" id="payName"></p>
+                                    <p class="text-lg font-mono text-slate-800" id="payNumber"></p>
+                                    <button type="button" onclick="copyText(selectedMethod().accountNumber, this)" class="mt-2 text-sm font-semibold text-brand-700 underline">Copy number</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <p class="text-base text-slate-700"><b>2.</b> Enter the details from your payment receipt:</p>
+                            <div>
+                                <label for="paymentRef" class="block text-sm font-semibold text-slate-700 mb-1.5"><span id="refLabel">Payment</span> reference number</label>
+                                <input type="text" id="paymentRef" maxlength="60" autocomplete="off" placeholder="Shown on your payment receipt" class="w-full text-base p-3 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500 transition font-mono">
+                            </div>
+                            <div>
+                                <label for="receiptImg" class="block text-sm font-semibold text-slate-700 mb-1.5">Receipt screenshot (optional, 2 MB at most)</label>
+                                <input type="file" id="receiptImg" accept="image/jpeg,image/png,image/webp" class="w-full text-sm p-2 rounded-xl border border-slate-300 bg-white">
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 p-5 space-y-3">
+                            <details class="text-sm text-slate-700">
+                                <summary class="cursor-pointer font-semibold text-slate-900">Privacy notice: how your information is used</summary>
+                                <div class="mt-3 space-y-2">
+                                    <p><b>What we collect:</b> the details you enter in this form, your payment reference and your receipt, if you add one.</p>
+                                    <p><b>Why:</b> to check your payment, prepare your documents, release or deliver them, and contact you about this request.</p>
+                                    <p><b>Map:</b> it is optional. If you use it, your address or pin is sent to OpenStreetMap to draw the map and look up the place. Your current location is read only when you press that button.</p>
+                                    <p><b>Who sees it:</b> authorized registrar staff of <span data-setting="schoolName"></span>. If you choose delivery, the courier or rider receives your name, mobile number, address and map pin. Our database provider stores the information for the school and may keep it outside the Philippines.</p>
+                                    <p><b>Your rights:</b> you may ask to see, correct or delete your information, or object to its use, as allowed by the Data Privacy Act of 2012. Contact <span id="privacyContact">the registrar's office</span>.</p>
+                                </div>
+                            </details>
+                            <label class="flex items-start gap-3 text-base text-slate-800 cursor-pointer">
+                                <input type="checkbox" id="consent" class="w-5 h-5 mt-0.5 shrink-0">
+                                <span>I have read the privacy notice, and I agree to the use of my information for this request.</span>
+                            </label>
+                        </div>
+
+                        <div class="flex justify-between gap-3">
+                            <button type="button" onclick="goStep(2)" class="px-5 py-3.5 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 text-base">Back</button>
+                            <button type="submit" id="confirmBtn" class="flex-1 sm:flex-none bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-md text-base disabled:opacity-60 disabled:cursor-not-allowed">Submit request</button>
+                        </div>
+                    </section>
+                </form>
+            </div>
+
+            <!-- REQUEST RECEIVED -->
+            <div id="successCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 text-center space-y-6">
+                <i class="fa-solid fa-circle-check text-emerald-500 text-5xl"></i>
+                <div>
+                    <h2 id="successTitle" tabindex="-1" class="text-2xl font-bold text-slate-900 outline-none">Request received</h2>
+                    <p class="text-base text-slate-600 mt-1">The registrar will check your payment next.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-3">
+                    <p class="text-sm font-semibold text-slate-600">Your reference code</p>
+                    <p id="successCode" class="text-2xl sm:text-4xl font-bold font-mono text-head break-all select-all"></p>
+                    <button type="button" id="copyCodeBtn" onclick="copyText(document.getElementById('successCode').textContent, this)" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-md text-base disabled:opacity-60 disabled:cursor-not-allowed">Copy code</button>
+                </div>
+                <p class="text-base text-slate-700"><b>Save this code now.</b> Take a screenshot or copy it. You need it and your student number to check your request.</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-3">
+                    <button type="button" onclick="switchTab('track'); searchStatus();" class="px-5 py-3 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Check my request</button>
+                    <button type="button" onclick="newRequest()" class="px-5 py-3 font-semibold text-brand-700 underline">Make another request</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: STATUS TRACKER -->
+        <div id="viewTrack" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-10 space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1">Track Request Status</h2>
+                    <p class="text-sm text-slate-500">For your privacy, enter both your Reference Code and your Student Number / LRN.</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="trackInput" placeholder="Reference Code (e.g. ED-2612-7K3QXM4T)" class="flex-grow text-base p-3.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-500 font-mono uppercase">
+                    <input type="text" id="trackStudentId" placeholder="Student No. / LRN" class="sm:w-48 text-base p-3.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-brand-500 font-mono">
+                    <button onclick="searchStatus()" class="py-3 sm:py-0 bg-head hover:bg-slate-800 text-white px-6 rounded-xl font-semibold text-base transition shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i> Track Status
+                    </button>
+                </div>
+
+                <div id="trackResultContainer" class="hidden border-t border-slate-100 pt-6"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const CFG = window.ESKWELADOCS_CONFIG;
+        let SETTINGS = null;   // school name, documents, prices, payments (see loadPortalSettings)
+        const esc = window.escapeHTML;
+        let documentRequests = loadLocal();
+        let supabaseClient = null;
+        const RECEIPT_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+        function loadLocal() {
+            try { return JSON.parse(localStorage.getItem('edulink_requests') || '[]'); } catch (e) { return []; }
+        }
+        function saveLocal() {
+            try { localStorage.setItem('edulink_requests', JSON.stringify(documentRequests)); }
+            catch (e) { console.warn('Local storage full or unavailable', e); }
+        }
+
+        window.onload = async function() {
+            initSupabaseClient();
+            try {
+                SETTINGS = await window.loadPortalSettings(supabaseClient);
+            } catch (e) {
+                console.error('Settings failed to load:', e);
+                document.getElementById('closedTitle').textContent = 'The request form could not be loaded.';
+                document.getElementById('documentList').innerHTML = '<p class="text-sm text-rose-600">Documents could not be loaded. Please reload the page.</p>';
+                document.getElementById('formCard').classList.add('hidden');
+                document.getElementById('closedBanner').classList.remove('hidden');
+                return;
+            }
+            window.applyBranding(SETTINGS);
+            renderForm();
+            calculateTotal();
+            goStep(1, false);
+        };
+
+        function renderForm() {
+            document.getElementById('closedBanner').classList.toggle('hidden', SETTINGS.requestsOpen);
+            document.getElementById('formCard').classList.toggle('hidden', !SETTINGS.requestsOpen);
+            const open = SETTINGS.requestsOpen;
+            document.getElementById('step1Next').disabled = !open;
+            document.getElementById('step1Next').textContent = open ? 'Next: Documents' : 'Requests are closed';
+            document.getElementById('privacyContact').textContent = SETTINGS.privacyContact || "the registrar's office";
+            document.getElementById('documentList').innerHTML = SETTINGS.documents.map(d => `
+                <label class="border border-slate-300 p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 transition">
+                    <span class="flex items-center gap-3">
+                        <input type="checkbox" value="${esc(d.name)}" data-price="${Number(d.price)}" class="doc-checkbox w-5 h-5 shrink-0" onchange="calculateTotal()">
+                        <span class="text-base font-medium text-slate-800">${esc(d.name)}</span>
+                    </span>
+                    <span class="text-base font-bold text-slate-900">${window.peso(d.price)}</span>
+                </label>`).join('') || '<p class="text-sm text-slate-500">No documents are available right now.</p>';
+
+            document.getElementById('deliveryList').innerHTML = SETTINGS.deliveryMethods.map((w, i) => `
+                <label class="border border-slate-300 p-4 rounded-xl flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 transition">
+                    <span class="flex items-center gap-3">
+                        <input type="radio" name="delivery" value="${i}" class="w-5 h-5 shrink-0" onchange="toggleDelivery()" ${i === 0 ? 'checked' : ''}>
+                        <span><span class="block text-base font-medium text-slate-800">${esc(w.name)}</span>
+                            ${w.note ? `<span class="block text-sm text-slate-600">${esc(w.note)}</span>` : ''}</span>
+                    </span>
+                    <span class="text-base font-bold text-slate-900">${feeText(w)}</span>
+                </label>`).join('');
+            document.getElementById('methodList').innerHTML = SETTINGS.paymentMethods.map((m, i) => `
+                <label class="cursor-pointer">
+                    <input type="radio" name="payMethod" value="${i}" class="peer sr-only" onchange="showMethod()" ${i === 0 ? 'checked' : ''}>
+                    <span class="block px-5 py-3 rounded-lg border border-slate-300 text-base font-semibold text-slate-700 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">${esc(m.name)}</span>
+                </label>`).join('');
+            showMethod();
+        }
+
+        function selectedMethod() {
+            const r = document.querySelector('input[name="payMethod"]:checked');
+            return r ? SETTINGS.paymentMethods[Number(r.value)] : null;
+        }
+
+        function showMethod() {
+            const m = selectedMethod();
+            if (!m) return;
+            document.getElementById('payName').textContent = m.accountName;
+            document.getElementById('payNumber').textContent = window.formatAccount(m.accountNumber);
+            document.getElementById('refLabel').textContent = m.name;
+            const qr = document.getElementById('payQr');
+            const hasQr = window.isImageData(m.qr);
+            qr.classList.toggle('hidden', !hasQr);
+            if (hasQr) qr.src = m.qr; else qr.removeAttribute('src');
+        }
+
+        // REAL-TIME SYNC: listens to the Admin Portal in another tab
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'edulink_requests') {
+                documentRequests = loadLocal();
+                if (!document.getElementById('viewTrack').classList.contains('hidden')) {
+                    searchStatus(false);
+                }
+            }
+        });
+
+        function switchTab(tab) {
+            document.getElementById('viewRequest').classList.toggle('hidden', tab !== 'request');
+            document.getElementById('viewTrack').classList.toggle('hidden', tab !== 'track');
+            const on = 'py-3.5 px-1 border-b-2 border-brand-600 font-semibold text-sm text-brand-600 flex items-center gap-2';
+            const off = 'py-3.5 px-1 border-b-2 border-transparent font-medium text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2';
+            document.getElementById('tabBtnRequest').className = tab === 'request' ? on : off;
+            document.getElementById('tabBtnTrack').className = tab === 'track' ? on : off;
+        }
+
+        // ---------- DELIVERY ----------
+        function selectedDelivery() {
+            const r = document.querySelector('input[name="delivery"]:checked');
+            return r && SETTINGS ? SETTINGS.deliveryMethods[Number(r.value)] : null;
+        }
+
+        const needsAddress = () => Boolean((selectedDelivery() || {}).needsAddress);
+
+        // "Free" would be wrong when a note says the student pays the rider
+        const feeText = w => Number(w.fee) > 0 ? '+' + window.peso(w.fee) : w.note ? '' : 'Free';
+
+        function toggleDelivery() {
+            const show = needsAddress();
+            document.getElementById('deliveryAddressWrap').classList.toggle('hidden', !show);
+            document.getElementById('deliveryAddress').required = show;
+            if (show) showMap();
+            calculateTotal();
+        }
+
+        // ---------- MAP (optional; the typed address always works without it) ----------
+        const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
+        const MANILA = [14.5995, 120.9842];
+        let mapLoading = null, map = null, marker = null, pin = null, lookupId = 0, filledAddress = '';
+
+        function loadLeaflet() {
+            const add = (tag, attrs) => new Promise((ok, fail) => {
+                const el = Object.assign(document.createElement(tag), attrs, { crossOrigin: 'anonymous', onload: ok, onerror: fail });
+                document.head.appendChild(el);
+            });
+            return Promise.all([
+                add('link', { rel: 'stylesheet', integrity: 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H', href: LEAFLET + '.css' }),
+                add('script', { integrity: 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH', src: LEAFLET + '.js' })
+            ]);
+        }
+
+        async function showMap() {
+            const box = document.getElementById('map');
+            try {
+                await (mapLoading = mapLoading || loadLeaflet());
+                box.classList.remove('hidden');
+                if (!map) {
+                    map = L.map(box, { scrollWheelZoom: false }).setView(MANILA, 11);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+                    }).addTo(map);
+                    map.on('click', e => setPin(e.latlng, true));
+                }
+                map.invalidateSize();
+            } catch (e) {
+                console.error('Map failed to load:', e);
+                mapLoading = null;
+                box.classList.add('hidden');
+                document.getElementById('mapHint').textContent = 'The map is not available right now. Please type your address below.';
+            }
+        }
+
+        function setPin(place, lookUp = false) {
+            pin = place ? { lat: Number(Number(place.lat).toFixed(6)), lng: Number(Number(place.lng).toFixed(6)) } : null;
+            lookupId++;   // ignore any older lookup still on its way
+            document.getElementById('clearPinBtn').classList.toggle('hidden', !pin);
+            if (marker && !pin) { marker.remove(); marker = null; }
+            if (!pin || !map) return;
+            if (!marker) {
+                marker = L.marker(pin, {
+                    draggable: true, title: 'Delivery location',
+                    icon: L.divIcon({ className: '', iconSize: [36, 40], iconAnchor: [18, 38], html: '<i class="fa-solid fa-location-dot text-brand-600" style="font-size:38px"></i>' })
+                }).addTo(map);
+                marker.on('dragend', () => setPin(marker.getLatLng(), true));
+            }
+            marker.setLatLng(pin);
+            if (lookUp) addressFromPin();
+        }
+
+        async function askMapService(path) {
+            const r = await fetch('https://nominatim.openstreetmap.org/' + path + '&format=jsonv2&accept-language=en');
+            if (!r.ok) throw new Error('Lookup failed: ' + r.status);
+            return r.json();
+        }
+
+        async function addressFromPin() {
+            const id = lookupId;
+            try {
+                const found = await askMapService(`reverse?lat=${pin.lat}&lon=${pin.lng}&zoom=18`);
+                if (id !== lookupId || !found.display_name) return;
+                const box = document.getElementById('deliveryAddress');
+                // Never overwrite something the student typed
+                if (!box.value.trim() || box.value === filledAddress) {
+                    filledAddress = found.display_name.slice(0, 500);
+                    box.value = filledAddress;
+                }
+            } catch (e) { console.error(e); /* the pin is kept; the address can be typed */ }
+        }
+
+        async function useMyLocation() {
+            const btn = document.getElementById('locateBtn');
+            if (!navigator.geolocation) { showToast('This browser cannot share your location. Tap the map or type your address.', 'error'); return; }
+            btn.disabled = true;
+            await showMap();
+            navigator.geolocation.getCurrentPosition(p => {
+                btn.disabled = false;
+                setPin({ lat: p.coords.latitude, lng: p.coords.longitude }, true);
+                if (map) map.setView(pin, 17);
+                if (p.coords.accuracy > 200) showToast('Your location is only approximate. Please drag the pin to the exact spot.', 'error');
+            }, e => {
+                btn.disabled = false;
+                showToast(e.code === 1 ? 'Location is blocked. Allow it in your browser, or tap the map or type your address.'
+                    : 'Your location could not be found. Tap the map or type your address.', 'error');
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+        }
+
+        async function findAddress() {
+            const text = document.getElementById('deliveryAddress').value.trim();
+            if (text.length < 4) { showToast('Type your address in the box first, then press this.', 'error'); document.getElementById('deliveryAddress').focus(); return; }
+            const btn = document.getElementById('findBtn');
+            btn.disabled = true;
+            try {
+                await showMap();
+                // Block, lot and barangay are often unknown to the map, so drop the first part and
+                // retry: "Blk 5, Tagapo, Santa Rosa, Laguna" -> "Tagapo, Santa Rosa, Laguna" -> ...
+                const parts = text.split(/[,\n]+/).map(t => t.trim()).filter(Boolean);
+                let found = null, tries = 0;
+                while (!found && tries < 4 && (tries === 0 || parts.length > 2)) {
+                    if (tries > 0) { parts.shift(); await new Promise(ok => setTimeout(ok, 1000)); }
+                    found = (await askMapService(`search?countrycodes=ph&limit=1&q=${encodeURIComponent(parts.join(', '))}`))[0];
+                    tries++;
+                }
+                if (!found) {
+                    showToast('That address is not on the map. Move the map and tap your spot, or just use the typed address.', 'error');
+                } else if (tries === 1) {
+                    setPin({ lat: found.lat, lng: found.lon });
+                    if (map) map.setView(pin, 16);
+                } else if (map) {
+                    // Only the area matched, so do not guess a pin
+                    map.setView([found.lat, found.lon], 15);
+                    showToast(`Showing ${parts.join(', ')}. Tap your exact spot on the map.`);
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('The map search is not available right now. Your typed address is enough.', 'error');
+            }
+            setTimeout(() => { btn.disabled = false; }, 1000);   // the free map service allows one search a second
+        }
+
+        function calculateTotal() {
+            let docs = 0;
+            document.querySelectorAll('.doc-checkbox:checked').forEach(cb => docs += parseFloat(cb.dataset.price));
+            const fee = Number((selectedDelivery() || {}).fee || 0);
+            const total = Math.round((docs + fee) * 100) / 100;
+            document.getElementById('totalDisplay').innerText = window.peso(total);
+            const note = document.getElementById('feeNote');
+            note.classList.toggle('hidden', fee === 0);
+            note.innerText = `Includes ${window.peso(fee)} for delivery`;
+            return total;
+        }
+
+        // ---------- STEPS ----------
+        let currentStep = 1;
+
+        function goStep(n, moveFocus = true) {
+            currentStep = n;
+            [1, 2, 3].forEach(i => {
+                document.getElementById('step' + i).classList.toggle('hidden', i !== n);
+                const dot = document.getElementById('stepDot' + i);
+                if (i === n) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+                const num = dot.querySelector('.step-num');
+                num.className = 'step-num mx-auto flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold '
+                    + (i <= n ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-600');
+                num.innerHTML = i < n ? '<i class="fa-solid fa-check"></i>' : i;
+                dot.querySelector('.step-name').className = 'step-name block text-sm mt-1.5 ' + (i === n ? 'font-bold text-slate-900' : 'text-slate-500');
+            });
+            if (moveFocus) {
+                window.scrollTo({ top: 0 });
+                document.querySelector(`#step${n} h3`).focus({ preventScroll: true });
+            }
+        }
+
+        // Shows the browser's own message on the first field that needs fixing
+        function stepIsValid(n) {
+            for (const input of document.querySelectorAll(`#step${n} input, #step${n} select, #step${n} textarea`)) {
+                if (input.type !== 'file' && !input.reportValidity()) return false;
+            }
+            return true;
+        }
+
+        function nextStep(e) {
+            e.preventDefault();
+            if (!SETTINGS || !SETTINGS.requestsOpen) {
+                showToast('Online requests are not open yet. Please do not send any payment.', 'error');
+                return;
+            }
+            if (!stepIsValid(currentStep)) return;
+            if (currentStep === 1) goStep(2);
+            else if (currentStep === 2) {
+                if (!document.querySelector('.doc-checkbox:checked')) { showToast('Tick at least one document.', 'error'); return; }
+                showReview();
+                goStep(3);
+            } else confirmSubmit();
+        }
+
+        function showReview() {
+            const total = window.peso(calculateTotal());
+            document.getElementById('modalAmount').innerText = total;
+            const docs = Array.from(document.querySelectorAll('.doc-checkbox:checked'));
+            const line = (a, b, bold = '') => `<div class="flex justify-between gap-4 py-1 ${bold}"><span>${esc(a)}</span><span class="text-right">${esc(b)}</span></div>`;
+            document.getElementById('reviewBox').innerHTML =
+                `<p class="font-semibold text-slate-900 mb-2">${esc(document.getElementById('fullName').value.trim())} <span class="font-normal text-slate-600">(${esc(document.getElementById('studentId').value.trim())})</span></p>`
+                + docs.map(d => line(d.value, window.peso(d.dataset.price))).join('')
+                + line(selectedDelivery().name, feeText(selectedDelivery()).replace('+', '') || selectedDelivery().note)
+                + (needsAddress() ? `<p class="text-sm text-slate-600 pb-1">${esc(document.getElementById('deliveryAddress').value.trim())}${pin ? ' <b>(map pin added)</b>' : ''}</p>` : '')
+                + line('Total', total, 'font-bold text-slate-900 border-t border-slate-300 mt-2 pt-3');
+        }
+
+        async function copyText(text, btn) {
+            const label = btn.dataset.label || btn.textContent;
+            btn.dataset.label = label;
+            try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+            catch (e) { btn.textContent = 'Could not copy'; }
+            setTimeout(() => { btn.textContent = label; }, 2000);
+        }
+
+        function showSuccess(refCode) {
+            document.getElementById('toastContainer').innerHTML = '';
+            document.getElementById('successCode').textContent = refCode;
+            document.getElementById('successTitle').textContent = supabaseClient ? 'Request received' : 'Demo request saved';
+            document.getElementById('formCard').classList.add('hidden');
+            document.getElementById('successCard').classList.remove('hidden');
+            window.scrollTo({ top: 0 });
+            document.getElementById('successTitle').focus({ preventScroll: true });
+        }
+
+        function newRequest() {
+            document.getElementById('successCard').classList.add('hidden');
+            document.getElementById('formCard').classList.remove('hidden');
+            goStep(1);
+        }
+
+        function generateRefCode() {
+            // e.g. ED-2612-7K3QX (year+month + 5 random characters, no look-alike letters)
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const rnd = crypto.getRandomValues(new Uint32Array(8));
+            const tail = Array.from(rnd, n => chars[n % chars.length]).join('');
+            const d = new Date();
+            const ym = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0');
+            return `ED-${ym}-${tail}`;
+        }
+
+        async function confirmSubmit() {
+            const method = selectedMethod();
+            const paymentRef = document.getElementById('paymentRef').value.replace(/\s+/g, '');
+            if (!method) { showToast('Choose a payment method.', 'error'); return; }
+            if (!/^[A-Za-z0-9-]{4,40}$/.test(paymentRef)) {
+                showToast('Enter the reference number shown on your payment receipt.', 'error');
+                return;
+            }
+            if (!document.getElementById('consent').checked) {
+                showToast('Please read and agree to the privacy notice first.', 'error');
+                document.getElementById('consent').focus();
+                return;
+            }
+            if (window.isCloudConfigured() && !supabaseClient) {
+                showToast('Cannot reach the registrar system. Reload the page and try again.', 'error');
+                return;
+            }
+
+            let receiptFile = null;
+            const fileInput = document.getElementById('receiptImg');
+            if (fileInput.files && fileInput.files[0]) {
+                const f = fileInput.files[0];
+                if (!RECEIPT_TYPES[f.type]) { showToast('Receipt must be a JPG, PNG or WebP image.', 'error'); return; }
+                if (f.size > window.MAX_RECEIPT_MB * 1024 * 1024) {
+                    showToast(`Receipt image is too large (max ${window.MAX_RECEIPT_MB} MB).`, 'error'); return;
+                }
+                receiptFile = f;
+            }
+
+            const btn = document.getElementById('confirmBtn');
+            btn.disabled = true; btn.innerText = 'Submitting...';
+
+            const selectedDocs = Array.from(document.querySelectorAll('.doc-checkbox:checked')).map(cb => cb.value);
+            let refCode = '';
+            const request = {
+                studentId: document.getElementById('studentId').value.trim(),
+                fullName: document.getElementById('fullName').value.trim(),
+                contactNumber: document.getElementById('contactNumber').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                academicLevel: document.getElementById('academicLevel').value,
+                yearAttended: document.getElementById('yearAttended').value.trim(),
+                documents: selectedDocs,
+                purpose: document.getElementById('purpose').value,
+                fulfillment: selectedDelivery().name,
+                location: needsAddress() ? pin : null,
+                deliveryAddress: needsAddress() ? document.getElementById('deliveryAddress').value.trim() : '',
+                amount: calculateTotal(),
+                paymentMethod: method.name,
+                paymentRef,
+                consent: true
+            };
+
+            try {
+                refCode = await sendRequest(request, receiptFile);
+            } catch (e) {
+                console.error('Submit failed:', e);
+                btn.disabled = false; btn.innerText = 'Submit request';
+                showToast(`Not submitted: ${e.message || 'connection problem'}. If you already paid, do not pay again. Keep your payment receipt and retry.`, 'error');
+                return;
+            }
+
+            btn.disabled = false; btn.innerText = 'Submit request';
+            document.getElementById('requestForm').reset();
+            setPin(null);
+            filledAddress = '';
+            toggleDelivery();
+            showMethod();
+
+            document.getElementById('trackInput').value = refCode;
+            document.getElementById('trackStudentId').value = request.studentId;
+            showSuccess(refCode);
+        }
+
+        async function searchStatus(fetchCloud = true) {
+            const ref = document.getElementById('trackInput').value.trim().toUpperCase();
+            const sid = document.getElementById('trackStudentId').value.trim().toLowerCase();
+            const container = document.getElementById('trackResultContainer');
+            if (!ref || !sid) {
+                if (fetchCloud) showToast('Enter both your Reference Code and Student No. / LRN.', 'error');
+                return;
+            }
+
+            let match = null;
+            if (window.isCloudConfigured()) {
+                if (!fetchCloud) return;
+                try {
+                    if (!supabaseClient) throw new Error('not connected');
+                    // The database checks both values and returns only this one request
+                    const { data, error } = await supabaseClient.rpc('track_request', { p_ref: ref, p_student: sid });
+                    if (error) throw error;
+                    match = data;
+                } catch (e) {
+                    console.error('Tracking failed:', e);
+                    showToast('Could not check the status right now. Please try again.', 'error');
+                    return;
+                }
+            } else {
+                documentRequests = loadLocal();
+                match = documentRequests.find(r => String(r.refCode).toUpperCase() === ref && String(r.studentId).toLowerCase() === sid);
+            }
+            container.classList.remove('hidden');
+
+            if (!match) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-500 text-sm">
+                        <i class="fa-solid fa-circle-exclamation text-amber-500 text-3xl mb-2"></i>
+                        <p class="font-semibold text-slate-700">No record found for "${esc(ref)}"</p>
+                        <p>Please double-check your Reference Code and Student No. / LRN.</p>
+                    </div>`;
+                return;
+            }
+
+            const status = window.normalizeStatus(match.status);
+            const stages = window.ESKWELADOCS_STATUSES;
+            let activeIndex = stages.findIndex(s => s.id === status);
+            if (activeIndex === -1) activeIndex = 0;
+            const progressWidthPercent = (activeIndex / (stages.length - 1)) * 100;
+
+            let timelineHTML = `
+                <div class="py-6 px-2 sm:px-6 my-4 bg-white rounded-xl border border-slate-100 shadow-sm">
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-6 flex items-center gap-2">
+                        <i class="fa-solid fa-route text-brand-600"></i> Request Timeline Progress
+                    </p>
+                    <div class="relative">
+                        <div class="absolute top-4 left-0 right-0 h-1 bg-slate-200 z-0"></div>
+                        <div class="absolute top-4 left-0 h-1 bg-brand-600 z-0 transition-all duration-500" style="width: ${progressWidthPercent}%;"></div>
+                        <div class="relative z-10 flex justify-between items-center">`;
+
+            stages.forEach((stage, idx) => {
+                const isPassed = idx <= activeIndex;
+                let circleClass = isPassed ? 'bg-brand-600 text-white shadow-md' : 'bg-slate-100 text-slate-500 border border-slate-300';
+                if (idx === activeIndex) circleClass += ' ring-4 ring-brand-100 scale-110';
+                const labelColor = isPassed ? 'text-brand-700 font-bold' : 'text-slate-500 font-medium';
+                timelineHTML += `
+                    <div class="flex flex-col items-center text-center w-1/4">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm ${circleClass} transition-all duration-300">
+                            <i class="fa-solid ${stage.icon}"></i>
+                        </div>
+                        <span class="text-xs mt-2.5 ${labelColor} leading-tight hidden sm:block">${stage.label}</span>
+                    </div>`;
+            });
+
+            timelineHTML += `
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-xs sm:hidden text-center mt-3 font-semibold text-slate-600">
+                        <span>Review</span><span>Processing</span><span>Ready</span><span>Done</span>
+                    </div>
+                </div>`;
+
+            const docs = Array.isArray(match.documents) ? match.documents.join(', ') : match.documents;
+            container.innerHTML = `
+                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b pb-4 border-slate-200">
+                        <div>
+                            <span class="text-xs text-slate-500 font-mono uppercase">Reference Code</span>
+                            <h3 class="text-xl font-bold text-head font-mono">${esc(match.refCode)}</h3>
+                        </div>
+                        <span class="px-3 py-1 text-sm font-semibold rounded-full border ${(window.ESKWELADOCS_STATUSES.find(x => x.id === status) || {}).badge || 'bg-slate-100'}">${esc(status)}</span>
+                    </div>
+                    ${timelineHTML}
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm pt-2">
+                        <div><p class="text-slate-500">Student Name</p><p class="font-semibold text-slate-800">${esc(match.fullName)}</p></div>
+                        <div><p class="text-slate-500">Student ID / LRN</p><p class="font-semibold text-slate-800">${esc(match.studentId)}</p></div>
+                        <div><p class="text-slate-500">Program / Level</p><p class="font-semibold text-slate-800">${esc(match.academicLevel)}</p></div>
+                        <div><p class="text-slate-500">Requested Documents</p><p class="font-semibold text-slate-800">${esc(docs)}</p></div>
+                        <div><p class="text-slate-500">Delivery</p><p class="font-semibold text-slate-800">${esc(match.fulfillment || 'On-Campus Pickup')}</p></div>
+                        <div><p class="text-slate-500">Total Amount</p><p class="font-bold text-slate-900">${window.peso(match.amount)}</p></div>
+                    </div>
+                </div>`;
+        }
+
+        // ---------- SECURE DATABASE ----------
+        function initSupabaseClient() {
+            const live = window.isCloudConfigured();
+            document.getElementById('demoBanner').classList.toggle('hidden', live);
+            if (window.isPublicDemo()) {
+                document.getElementById('demoBanner').innerHTML = `
+                    <p><b>This is a demo with a made-up school.</b> Nothing you enter leaves your browser, except map searches. Please do not enter real information or send any payment.</p>
+                    <p>To try <b>Track</b>, use code <b class="font-mono">${window.DEMO_TRACK.code}</b> and student number <b class="font-mono">${window.DEMO_TRACK.student}</b>. <a href="admin.html" class="font-semibold underline">See the registrar side</a></p>`;
+            }
+            if (!live) return;
+            try {
+                // Students never sign in, so this page keeps no session
+                supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+                    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+                });
+                document.getElementById('statusBadgeText').innerText = 'Online';
+            } catch (e) {
+                supabaseClient = null;
+                document.getElementById('statusBadgeText').innerText = 'Connection problem';
+            }
+        }
+
+        // Returns the reference code, or throws if the request was not saved
+        async function sendRequest(request, receiptFile) {
+            if (!window.isCloudConfigured()) {
+                const refCode = generateRefCode();
+                documentRequests = loadLocal();
+                documentRequests.unshift({
+                    ...request, refCode,
+                    receiptImg: receiptFile ? await convertBase64(receiptFile) : null,
+                    status: 'Pending Payment Verification',
+                    requestDate: new Date().toISOString()
+                });
+                saveLocal();
+                return refCode;
+            }
+            let receiptPath = '';
+            if (receiptFile) {
+                receiptPath = `${crypto.randomUUID()}.${RECEIPT_TYPES[receiptFile.type]}`;
+                const up = await supabaseClient.storage.from('receipts').upload(receiptPath, receiptFile, { contentType: receiptFile.type });
+                if (up.error) throw new Error('The receipt could not be uploaded. Remove the image and submit with only the reference number');
+            }
+            const { data, error } = await supabaseClient.rpc('submit_request', { p: { ...request, receiptPath } });
+            if (error) throw error;
+            return data.refCode;
+        }
+
+        function convertBase64(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-triangle-exclamation text-white';
+            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-semibold flex items-center gap-2`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${esc(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), type === 'error' ? 10000 : 5000);
+        }
+    </script>
+</body>
+</html>

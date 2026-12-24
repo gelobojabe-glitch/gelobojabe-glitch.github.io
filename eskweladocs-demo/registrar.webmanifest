@@ -1,0 +1,30 @@
+{
+  "id": "/registrar",
+  "name": "EskwelaDocs Registrar Demo",
+  "short_name": "Registrar Demo",
+  "description": "Registrar console for school document requests.",
+  "lang": "en",
+  "start_url": "./admin.html",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#3a1d2c",
+  "icons": [
+    {
+      "src": "icons/registrar-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/registrar-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/registrar-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

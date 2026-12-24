@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrar Control Center - EskwelaDocs</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="manifest" href="registrar.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="icons/registrar-192.png">
+    <link rel="apple-touch-icon" href="icons/registrar-apple-180.png">
+    <meta name="apple-mobile-web-app-title" content="Registrar">
+    <meta name="theme-color" content="#3a1d2c">
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    
+    <style>
+        #printArea { display: none; }
+        .slip { color: #000; font: 12px/1.4 Arial, sans-serif; }
+        .slip h4 { font-size: 14px; font-weight: 700; text-align: center; }
+        .slip .center { text-align: center; }
+        .slip .line { display: flex; justify-content: space-between; gap: 8px; }
+        .slip .line span:last-child { text-align: right; overflow-wrap: anywhere; }
+        .slip hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+        .slip .big { font-size: 15px; font-weight: 700; }
+        @page { margin: 4mm; }
+        @media print {
+            body.printing { background: #fff !important; display: block !important; min-height: 0 !important; }
+            body.printing > *:not(#printArea) { display: none !important; }
+            body.printing > #printArea { display: block; }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: window.ESKWELADOCS_COLORS } }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- HEADER -->
+    <header class="bg-brand-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-2 rounded-lg text-brand-900 shadow">
+                    <i id="defaultLogo" class="fa-solid fa-user-shield text-2xl"></i>
+                    <img id="schoolLogo" alt="School logo" class="hidden w-8 h-8 object-contain">
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight"><span data-setting="portalName">EskwelaDocs</span><span class="hidden sm:inline"> Registrar Console</span></h1>
+                    <p class="text-sm text-brand-100" data-setting="schoolName">Registrar Office</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button type="button" id="installBtn" onclick="installApp()" class="hidden shrink-0 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap"><i class="fa-solid fa-download"></i> Install<span class="hidden sm:inline"> app</span></button>
+                <div id="syncIndicator" class="text-sm bg-black/25 border border-white/10 px-3 py-1 rounded-full flex items-center gap-2 ">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="syncText" class="hidden sm:inline">Local Storage (Click for Cloud Sync)</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- TOAST CONTAINER -->
+        <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)]"></div>
+
+        <div id="demoBar" class="hidden mb-6 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span><b>Demo.</b> Changes stay in your browser. Please do not enter real information.</span>
+            <a href="index.html" class="font-semibold underline">See the student side</a>
+            <button type="button" onclick="resetDemo(); location.reload()" class="font-semibold underline">Reset the demo</button>
+        </div>
+
+        <!-- AUTH LOCK SCREEN -->
+        <div id="adminAuthLock" class="bg-white rounded-xl shadow-md border border-slate-200 p-8 max-w-md mx-auto text-center space-y-4 my-12">
+            <div class="bg-slate-100 p-4 rounded-full inline-block text-slate-700">
+                <i class="fa-solid fa-lock text-3xl"></i>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Registrar Sign In</h2>
+            <p class="text-sm text-slate-500" id="authHelp">For authorized registrar staff only.</p>
+            <div class="space-y-3">
+                <form id="loginForm" onsubmit="signInAdmin(event)" class="hidden space-y-3 text-left">
+                    <div id="passkeyBox" class="hidden space-y-3">
+                        <button type="button" onclick="signInWithPasskey()" class="passkey-btn w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-lg transition shadow disabled:opacity-60"><i class="fa-solid fa-fingerprint"></i> Sign in with fingerprint, face or PIN</button>
+                        <button type="button" id="showPasswordBtn" onclick="showPasswordForm()" class="w-full py-2 text-sm font-semibold text-brand-700 underline">Use password and code instead</button>
+                    </div>
+                    <div id="passwordBox" class="hidden space-y-3">
+                    <div>
+                        <label for="adminEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="adminEmail" required autocomplete="username" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="adminPassword" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="password" id="adminPassword" required autocomplete="current-password" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <button id="authBtn" type="submit" class="w-full bg-brand-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition shadow disabled:opacity-60">Sign in with password</button>
+                    <p id="passwordLock" role="status" class="hidden text-sm font-semibold text-rose-600"></p>
+                    </div>
+                    <div>
+                        <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="keepSignedIn" class="w-4 h-4"> Keep me signed in for 12 hours</label>
+                        <p class="text-sm text-slate-500 mt-1">Only on your own computer, never a shared one.</p>
+                    </div>
+                </form>
+                <form id="codeForm" onsubmit="submitCode(event)" class="hidden space-y-3 text-left">
+                    <div id="enrollBox" class="hidden space-y-3 text-sm text-slate-600">
+                        <p><b class="text-slate-900">1.</b> Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.</p>
+                        <p><b class="text-slate-900">2.</b> In the app, add an account and scan this code:</p>
+                        <img id="enrollQr" alt="QR code for your authenticator app" class="w-44 h-44 mx-auto bg-white p-2 border border-slate-200 rounded-lg">
+                        <p>Cannot scan? Type this key into the app: <code id="enrollSecret" class="block mt-1 p-2 bg-slate-100 rounded break-all select-all text-slate-900"></code></p>
+                        <p><b class="text-slate-900">3.</b> Enter the 6-digit code the app shows.</p>
+                    </div>
+                    <div id="deviceBox" class="hidden">
+                        <label for="deviceSelect" class="block text-sm font-semibold text-slate-700 mb-1">Device</label>
+                        <select id="deviceSelect" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 bg-white"></select>
+                    </div>
+                    <label for="mfaCode" class="block text-sm font-semibold text-slate-700">6-digit code</label>
+                    <input type="text" id="mfaCode" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" title="6 digits" class="w-full text-center text-lg p-2.5 rounded-lg border border-slate-300 font-mono tracking-widest outline-none focus:ring-2 focus:ring-brand-500">
+                    <button id="codeBtn" type="submit" class="w-full bg-brand-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition shadow disabled:opacity-60">Verify</button>
+                    <p id="codeLock" role="status" class="hidden text-sm font-semibold text-rose-600"></p>
+                    <button type="button" id="codePasskeyBtn" onclick="signInWithPasskey()" class="passkey-btn hidden w-full border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold py-2.5 rounded-lg transition disabled:opacity-60"><i class="fa-solid fa-fingerprint"></i> Use my passkey instead</button>
+                    <button type="button" onclick="signOutAdmin()" class="w-full text-sm text-slate-500 underline">Cancel and sign out</button>
+                    <p id="lostHelp" class="text-sm text-slate-500">Lost your device? Use your backup device, or ask your system administrator to reset two-step login.</p>
+                </form>
+                <button id="demoBtn" onclick="openDemo()" class="hidden w-full bg-brand-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition shadow">Open Demo Dashboard</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD CONTENT -->
+        <div id="adminDashboardContent" class="hidden space-y-6">
+            
+            <!-- STATS OVERVIEW -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase">Total Requests</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statTotal">0</h3>
+                    </div>
+                    <i class="fa-solid fa-folder-open text-brand-500 text-2xl"></i>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase">Pending Verification</p>
+                        <h3 class="text-2xl font-bold text-amber-600" id="statPending">0</h3>
+                    </div>
+                    <i class="fa-solid fa-clock text-amber-500 text-2xl"></i>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase">Processing</p>
+                        <h3 class="text-2xl font-bold text-blue-600" id="statProcessing">0</h3>
+                    </div>
+                    <i class="fa-solid fa-spinner text-blue-500 text-2xl"></i>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase">Ready / Completed</p>
+                        <h3 class="text-2xl font-bold text-emerald-600" id="statCompleted">0</h3>
+                    </div>
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-2xl"></i>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between col-span-2 lg:col-span-1">
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase">Verified Collections</p>
+                        <h3 class="text-2xl font-bold text-slate-900" id="statRevenue">₱0.00</h3>
+                    </div>
+                    <i class="fa-solid fa-peso-sign text-slate-500 text-2xl"></i>
+                </div>
+            </div>
+
+            <!-- ACTION CONTROL BAR -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
+                <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                    <input type="text" id="adminSearchInput" oninput="renderAdminTable()" placeholder="Search name, LRN or code" aria-label="Search requests" class="text-sm p-2.5 rounded-lg border border-slate-300 w-full sm:w-64 outline-none focus:ring-2 focus:ring-brand-500">
+                    <select id="adminFilterStatus" onchange="renderAdminTable()" class="text-sm p-2.5 rounded-lg border border-slate-300 bg-white w-full sm:w-auto outline-none">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Pending Payment Verification">Pending Verification</option>
+                        <option value="Processing Documents">Processing Documents</option>
+                        <option value="Ready for Pickup">Ready for Pickup / Shipped</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
+                    <button id="walkInBtn" onclick="openWalkIn()" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-3 py-2 rounded-lg border border-brand-700 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-cash-register"></i> New walk-in
+                    </button>
+                    <button onclick="openCollections()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-3 py-2 rounded-lg border border-slate-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-coins"></i> Collections
+                    </button>
+                    <button onclick="refreshData()" class="bg-brand-50 hover:bg-brand-100 text-brand-700 text-sm font-semibold px-3 py-2 rounded-lg border border-brand-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                    <button onclick="showHistory()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-3 py-2 rounded-lg border border-slate-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-clock-rotate-left"></i> History
+                    </button>
+                    <button onclick="exportDataCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-3 py-2 rounded-lg border border-slate-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                    <button onclick="openSettings()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-3 py-2 rounded-lg border border-slate-300 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-gear"></i> Settings
+                    </button>
+                    <button onclick="signOutAdmin()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold px-3 py-2 rounded-lg border border-rose-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                    </button>
+                </div>
+            </div>
+
+            <!-- REQUESTS TABLE -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="block xl:table w-full text-left text-sm border-collapse">
+                        <thead class="hidden xl:table-header-group bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold">
+                            <tr>
+                                <th class="p-3">Ref Code & Date</th>
+                                <th class="p-3">Student Info</th>
+                                <th class="p-3">Requested Documents</th>
+                                <th class="p-3">Amount</th>
+                                <th class="p-3">Payment</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="block xl:table-row-group divide-y divide-slate-200">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <form id="settingsPanel" onsubmit="submitSettings(event)" oninput="settingsDirty = true" class="hidden space-y-5">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl font-bold text-slate-900">School Settings</h2>
+                <button type="button" onclick="closeSettings()" class="text-sm font-semibold text-brand-700"><i class="fa-solid fa-arrow-left"></i> Back to requests</button>
+            </div>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <h3 class="font-bold text-slate-900 md:col-span-2">School</h3>
+                    <div>
+                        <label for="setSchoolName" class="block text-sm font-semibold text-slate-700 mb-1">School name</label>
+                        <input type="text" id="setSchoolName" required maxlength="120" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="setSchoolYear" class="block text-sm font-semibold text-slate-700 mb-1">School year</label>
+                        <input type="text" id="setSchoolYear" maxlength="120" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="setPortalName" class="block text-sm font-semibold text-slate-700 mb-1">Portal name</label>
+                        <input type="text" id="setPortalName" required maxlength="120" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="setTagline" class="block text-sm font-semibold text-slate-700 mb-1">Tagline</label>
+                        <input type="text" id="setTagline" maxlength="120" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="setPrivacyContact" class="block text-sm font-semibold text-slate-700 mb-1">Privacy contact shown to students</label>
+                        <input type="text" id="setPrivacyContact" maxlength="120" placeholder="Email or phone of the school's privacy contact" class="w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label for="logoFile" class="block text-sm font-semibold text-slate-700 mb-1">Logo</label>
+                        <div class="flex items-center gap-3">
+                            <img id="logoPreview" alt="" class="hidden w-14 h-14 object-contain border border-slate-200 rounded-lg bg-white">
+                            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" onchange="pickImage('logo', this)" class="text-sm w-full">
+                            <button type="button" id="logoRemove" onclick="setImage('logo', '')" class="hidden text-sm text-rose-600 underline">Remove</button>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-1">PNG, JPG or WebP.</p>
+                    </div>
+                    <div>
+                        <label for="setThemeColor" class="block text-sm font-semibold text-slate-700 mb-1">School color</label>
+                        <input type="color" id="setThemeColor" oninput="previewColor()" class="h-11 w-24 p-1 rounded-lg border border-slate-300 bg-white">
+                        <p id="colorNote" class="hidden text-sm text-rose-600 mt-1">Too light: white text would be hard to read. Pick a darker color.</p>
+                    </div>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+                <h3 class="font-bold text-slate-900">Documents and prices</h3>
+                <p class="text-sm text-slate-500">Untick "Show" to hide a document without deleting it. Changes do not affect requests already submitted.</p>
+                <div id="docRows" class="space-y-2"></div>
+                <button type="button" onclick="addDocRow()" class="text-sm font-semibold text-brand-700"><i class="fa-solid fa-plus"></i> Add document</button>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+                <h3 class="font-bold text-slate-900">Payment methods</h3>
+                <p class="text-sm text-slate-500">Students choose one of these and pay your account directly. Check each payment in your own app or bank before you process a request.</p>
+                <datalist id="methodNames"><option value="GCash"><option value="Maya"><option value="GoTyme Bank"><option value="BDO"><option value="BPI"><option value="UnionBank"><option value="LandBank"><option value="Metrobank"><option value="Bank transfer"></datalist>
+                <div id="payRows" class="space-y-3"></div>
+                <button type="button" onclick="addPayRow()" class="text-sm font-semibold text-brand-700"><i class="fa-solid fa-plus"></i> Add payment method</button>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-900">Delivery options</h3>
+                    <p class="text-sm text-slate-500 mt-1 mb-3">Set your real fees, then tick "Show". Tick "Needs address" for couriers and riders. Use the note for things like "You pay the rider on delivery".</p>
+                    <datalist id="deliveryNames"><option value="Pick up at school"><option value="LBC"><option value="J&amp;T Express"><option value="JRS Express"><option value="Flash Express"><option value="Lalamove (same day)"><option value="Grab Express (same day)"><option value="Digital copy by email"></datalist>
+                    <div id="wayRows" class="space-y-3"></div>
+                    <button type="button" onclick="addWayRow()" class="mt-3 text-sm font-semibold text-brand-700"><i class="fa-solid fa-plus"></i> Add delivery option</button>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                <label class="flex items-center gap-3 font-bold text-slate-900"><input type="checkbox" id="setRequestsOpen" class="w-5 h-5"> Accept online requests</label>
+                <p class="text-sm text-slate-500 mt-1">Needs at least one payment method. When this is off, students can still track requests but cannot submit or pay.</p>
+            </section>
+
+            <button type="submit" id="saveSettingsBtn" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow transition">Save Settings</button>
+        </form>
+
+        <!-- TWO-STEP LOGIN DEVICES (shown with Settings) -->
+        <section id="devicesSection" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-5 mt-8 space-y-3">
+            <h3 class="font-bold text-slate-900">Your passkeys</h3>
+            <p class="text-sm text-slate-500">Sign in with your fingerprint, face or screen lock instead of a password and code. Add one only on your own device.</p>
+            <p id="passkeyLocked" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-300 rounded-lg p-3">To add a passkey or change your devices, sign out and sign in with your password and code.</p>
+            <div id="passkeyList" class="divide-y divide-slate-100"></div>
+            <button type="button" id="addPasskeyBtn" onclick="addPasskey()" class="text-sm font-semibold text-brand-700"><i class="fa-solid fa-fingerprint"></i> Add a passkey on this device</button>
+            <h3 class="font-bold text-slate-900 border-t border-slate-200 pt-4">Your two-step login devices</h3>
+            <p id="backupNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-300 rounded-lg p-3">You have only one device. Add a second one, so a lost phone does not lock you out.</p>
+            <div id="deviceList" class="divide-y divide-slate-100"></div>
+            <button type="button" id="addDeviceBtn" onclick="addDevice()" class="text-sm font-semibold text-brand-700"><i class="fa-solid fa-plus"></i> Add backup device</button>
+            <div id="addDeviceBox" class="hidden max-w-sm space-y-3 text-sm text-slate-600 border-t border-slate-200 pt-3">
+                <p>Scan this with the authenticator app on your <b>second</b> device:</p>
+                <img id="addQr" alt="QR code for your backup device" class="w-44 h-44 bg-white p-2 border border-slate-200 rounded-lg">
+                <p>Or type this key: <code id="addSecret" class="block mt-1 p-2 bg-slate-100 rounded break-all select-all text-slate-900"></code></p>
+                <label for="addCode" class="block font-semibold text-slate-700">6-digit code from that device</label>
+                <input type="text" id="addCode" inputmode="numeric" autocomplete="off" maxlength="6" class="w-full text-center text-lg p-2.5 rounded-lg border border-slate-300 font-mono tracking-widest outline-none focus:ring-2 focus:ring-brand-500">
+                <div class="flex gap-3">
+                    <button type="button" onclick="confirmAddDevice()" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-4 py-2 rounded-lg">Add Device</button>
+                    <button type="button" onclick="cancelAddDevice()" class="font-semibold px-4 py-2">Cancel</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- RECEIPT VIEWER MODAL -->
+    <div id="receiptViewerModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl relative space-y-3">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h4 class="font-bold text-sm text-slate-800">Payment Proof</h4>
+                <button onclick="toggleModal('receiptViewerModal')" class="text-slate-500 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <img id="fullReceiptImg" src="" alt="Payment receipt" class="w-full max-h-[70vh] object-contain rounded-lg bg-slate-900">
+        </div>
+    </div>
+
+    <!-- CHANGE HISTORY MODAL -->
+    <div id="historyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-900">Change History (latest 100)</h3>
+                <button onclick="toggleModal('historyModal')" class="text-slate-500 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="historyList" class="max-h-[70vh] overflow-y-auto divide-y divide-slate-100 text-sm"></div>
+        </div>
+    </div>
+
+    <div id="walkInModal" role="dialog" aria-modal="true" aria-label="New walk-in" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden overflow-y-auto p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full mx-auto my-4 p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-lg text-slate-900">New walk-in</h3>
+                <button type="button" onclick="closeWalkIn()" aria-label="Close" class="text-slate-500 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="walkForm" onsubmit="saveWalkIn(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block text-sm font-semibold text-slate-700">Full name<input id="wkName" required maxlength="200" autocomplete="off" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                    <label class="block text-sm font-semibold text-slate-700">Student number or LRN<input id="wkStudent" required maxlength="200" autocomplete="off" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                    <label class="block text-sm font-semibold text-slate-700">Program or level<select id="wkLevel" required class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="">Choose one</option><option>Senior High School</option><option>College / Undergraduate</option><option>Alumni / Graduate</option></select></label>
+                    <label class="block text-sm font-semibold text-slate-700">Year last attended or graduated<input id="wkYear" required inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" title="4-digit year" autocomplete="off" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                    <label class="block text-sm font-semibold text-slate-700">Mobile number (optional)<input id="wkPhone" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" title="11 digits, starting with 09" autocomplete="off" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                    <label class="block text-sm font-semibold text-slate-700">Purpose<select id="wkPurpose" required class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="">Choose one</option><option>Employment</option><option value="Further Studies">Further studies or transfer</option><option value="Board Exam">Board exam or PRC</option><option value="Personal Copy">Personal copy</option></select></label>
+                </div>
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-slate-700 mb-1">Documents</legend>
+                    <div id="wkDocs" onchange="updateWalkTotal()" class="divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
+                </fieldset>
+                <div class="flex items-center justify-between bg-slate-100 rounded-lg p-3"><span class="font-semibold">Total</span><span id="wkTotal" class="text-2xl font-bold">₱0.00</span></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block text-sm font-semibold text-slate-700">Paid with<select id="wkMethod" onchange="updateWalkTotal()" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></select></label>
+                    <label id="wkCashBox" class="block text-sm font-semibold text-slate-700">Cash received<input id="wkCash" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" oninput="updateWalkTotal()" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                    <label id="wkRefBox" class="hidden block text-sm font-semibold text-slate-700">Payment reference number<input id="wkRef" maxlength="60" autocomplete="off" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+                </div>
+                <p id="wkChange" role="status" class="hidden text-lg font-bold"></p>
+                <label class="flex items-start gap-2 text-sm text-slate-700"><input id="wkConsent" type="checkbox" required class="w-4 h-4 mt-0.5"> The student agreed to the school's privacy notice.</label>
+                <button id="wkSave" type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-lg transition shadow disabled:opacity-60">Save payment and show slip</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="slipModal" role="dialog" aria-modal="true" aria-label="Payment slip" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden overflow-y-auto p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full mx-auto my-4 p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-lg text-slate-900">Payment slip</h3>
+                <button type="button" onclick="toggleModal('slipModal')" aria-label="Close" class="text-slate-500 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="slipBox" class="bg-white border border-slate-300 rounded-lg p-4 mx-auto w-[300px] max-w-full"></div>
+            <div class="flex flex-wrap items-end gap-3">
+                <label class="block text-sm font-semibold text-slate-700">Paper<select id="slipPaper" class="block mt-1 text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white">
+                    <option value="72">80 mm receipt printer</option><option value="48">58 mm receipt printer</option><option value="100">Regular paper</option></select></label>
+                <button type="button" onclick="printNode('slipBox', document.getElementById('slipPaper').value)" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-lg"><i class="fa-solid fa-print"></i> Print</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="collectionsModal" role="dialog" aria-modal="true" aria-label="Collections" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden overflow-y-auto p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full mx-auto my-4 p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-lg text-slate-900">Collections</h3>
+                <button type="button" onclick="toggleModal('collectionsModal')" aria-label="Close" class="text-slate-500 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <label class="block text-sm font-semibold text-slate-700">Date<input id="colDate" type="date" onchange="renderCollections()" class="mt-1 w-full text-sm font-normal p-2.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-brand-500"></label>
+            <div id="colBox"></div>
+            <button type="button" onclick="printNode('colBox', 170)" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-lg"><i class="fa-solid fa-print"></i> Print</button>
+        </div>
+    </div>
+
+    <div id="printArea"></div>
+
+    <script>
+        const CFG = window.ESKWELADOCS_CONFIG;
+        const esc = window.escapeHTML;
+        let documentRequests = [];
+        let supabaseClient = null;
+        let isAdminAuthenticated = false;
+        const SESSION_MINUTES = 30;
+        let idleTimer = null;
+
+        function loadLocal() {
+            try { return JSON.parse(localStorage.getItem('edulink_requests') || '[]'); } catch (e) { return []; }
+        }
+        function saveLocal() {
+            try { localStorage.setItem('edulink_requests', JSON.stringify(documentRequests)); } catch (e) {}
+        }
+
+        // ---------- WHERE THE SESSION IS KEPT ----------
+        // Normally it ends when the tab closes. With "Keep me signed in" it lasts up to
+        // 12 hours on this computer. The database enforces the 12 hours as well.
+        const KEEP_KEY = 'eskweladocs_keep_until';
+        const KEEP_HOURS = 12;
+        const keepUntil = () => { try { return Number(localStorage.getItem(KEEP_KEY) || 0); } catch (e) { return 0; } };
+        const isKept = () => keepUntil() > Date.now();
+        const sessionStore = {
+            getItem: k => (isKept() ? localStorage : sessionStorage).getItem(k),
+            setItem: (k, v) => {
+                const kept = isKept();
+                (kept ? sessionStorage : localStorage).removeItem(k);
+                (kept ? localStorage : sessionStorage).setItem(k, v);
+            },
+            removeItem: k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+        };
+        const lastActive = () => Number(sessionStorage.getItem('eskweladocs_last_active') || 0);
+        const markActive = () => { try { sessionStorage.setItem('eskweladocs_last_active', String(Date.now())); } catch (e) {} };
+
+        window.onload = async function() {
+            ['click', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdleTimer));
+
+            const live = window.isCloudConfigured();
+            document.getElementById('loginForm').classList.toggle('hidden', !live);
+            document.getElementById('demoBtn').classList.toggle('hidden', live);
+            document.getElementById('passkeyBox').classList.toggle('hidden', !window.PublicKeyCredential);
+            if (!window.PublicKeyCredential) showPasswordForm();
+            document.getElementById('authHelp').innerText = live
+                ? 'For authorized registrar staff only.'
+                : 'Demo mode: the secure database is not set up yet. There is no password here, so do not enter real student information. See README.md to set it up.';
+            if (window.isPublicDemo()) {
+                document.getElementById('authHelp').innerText = 'This is a demo with a made-up school and made-up requests. The real system asks for a fingerprint, or a password and code, here.';
+                document.getElementById('demoBar').classList.remove('hidden');
+            }
+            if (!live) { await showBranding(); refreshSyncState(); return; }
+
+            try {
+                supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+                    auth: { storage: sessionStore, detectSessionInUrl: false, experimental: { passkey: true } }
+                });
+                showBranding();
+                supabaseClient.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') hideDashboard(); });
+                const { data } = await supabaseClient.auth.getSession();
+                // Resume after a page refresh, unless the idle limit has passed
+                if (data.session) {
+                    if (!isKept() && Date.now() - lastActive() > SESSION_MINUTES * 60000) await signOutAdmin();
+                    else await enterIfRegistrar();
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Could not connect to the database. Reload the page.', 'error');
+            }
+            refreshSyncState();
+        };
+
+        // ---------- FIVE TRIES, THEN A 3-MINUTE WAIT ----------
+        // The database keeps the count, so refreshing the page does not reset it.
+        const lockTimers = {};
+        function startWait(btnId, noteId, seconds) {
+            const btn = document.getElementById(btnId), note = document.getElementById(noteId);
+            const end = Date.now() + seconds * 1000;
+            clearInterval(lockTimers[btnId]);
+            const tick = () => {
+                const left = Math.ceil((end - Date.now()) / 1000);
+                btn.disabled = left > 0;
+                note.classList.toggle('hidden', left <= 0);
+                if (left <= 0) { clearInterval(lockTimers[btnId]); return; }
+                note.textContent = `Too many wrong tries. Try again in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}.`;
+            };
+            lockTimers[btnId] = setInterval(tick, 1000);
+            tick();
+        }
+        function stopWait(btnId, noteId) {
+            clearInterval(lockTimers[btnId]);
+            document.getElementById(btnId).disabled = false;
+            document.getElementById(noteId).classList.add('hidden');
+        }
+        const triesLeft = n => n > 0 ? ` ${n} ${n === 1 ? 'try' : 'tries'} left.` : '';
+
+        // ---------- SIGN IN (password checked by Supabase, access enforced by the database) ----------
+        async function signInAdmin(e) {
+            e.preventDefault();
+            if (!supabaseClient) { showToast('Not connected. Reload the page.', 'error'); return; }
+            const btn = document.getElementById('authBtn');
+            const pass = document.getElementById('adminPassword');
+            const email = document.getElementById('adminEmail').value.trim();
+            let wait = 0;
+            btn.disabled = true; btn.innerText = 'Signing in...';
+            try {
+                const { data: gate, error: gateError } = await supabaseClient.rpc('login_gate', { p_email: email });
+                if (gateError) throw gateError;
+                wait = gate.wait;
+                if (!gate.allowed) throw new Error('locked');
+                rememberChoice();
+                const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass.value });
+                if (error) {
+                    showToast(error.status === 429 ? 'Too many attempts. Please wait and try again.'
+                        : error.status === 400 ? 'Wrong email or password.' + triesLeft(gate.left) : 'Sign in failed. Please try again.', 'error');
+                } else {
+                    wait = 0;
+                    await supabaseClient.rpc('login_success');
+                    await enterIfRegistrar();
+                }
+            } catch (err) {
+                if (err.message !== 'locked') showToast('Sign in failed. Check your connection.', 'error');
+            }
+            pass.value = '';
+            btn.disabled = false; btn.innerText = 'Sign in with password';
+            if (wait) startWait('authBtn', 'passwordLock', wait);
+        }
+
+        function showPasswordForm() {
+            document.getElementById('passwordBox').classList.remove('hidden');
+            document.getElementById('showPasswordBtn').classList.add('hidden');
+            document.getElementById('adminEmail').focus();
+        }
+
+        function rememberChoice() {
+            if (document.getElementById('keepSignedIn').checked) localStorage.setItem(KEEP_KEY, String(Date.now() + KEEP_HOURS * 3600000));
+            else localStorage.removeItem(KEEP_KEY);
+        }
+
+        const passkeyCancelled = e => /NotAllowed|Abort|cancel|timed out/i.test(`${e.name} ${e.code} ${e.message}`);
+
+        async function signInWithPasskey() {
+            if (!supabaseClient) { showToast('Not connected. Reload the page.', 'error'); return; }
+            const buttons = document.querySelectorAll('.passkey-btn');
+            buttons.forEach(b => b.disabled = true);
+            try {
+                rememberChoice();
+                const { error } = await supabaseClient.auth.signInWithPasskey();
+                if (error) {
+                    showToast(passkeyCancelled(error) ? 'Passkey sign-in was cancelled. You can use your password and code instead.'
+                        : 'That passkey did not work. Use your password and code instead.', 'error');
+                } else {
+                    const { data: trusted, error: failed } = await supabaseClient.rpc('confirm_passkey_session');
+                    // Not trusted? enterIfRegistrar then asks for the 6-digit code as well.
+                    resetSignInScreen();
+                    if (failed || !trusted) showToast('This passkey is not approved yet, so a code is needed too.', 'error');
+                    await enterIfRegistrar();
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Passkey sign-in failed. Use your password and code instead.', 'error');
+            }
+            buttons.forEach(b => b.disabled = false);
+        }
+
+        async function enterIfRegistrar() {
+            const { data, error } = await supabaseClient.rpc('registrar_status');
+            if (error || !['ok', 'needs_code'].includes(data)) {
+                await signOutAdmin();
+                showToast(error ? 'Could not check your access. Please try again.' : 'This account is not a registrar account.', 'error');
+                return;
+            }
+            if (data === 'ok') showDashboard();
+            else await startSecondStep();
+        }
+
+        // ---------- TWO-STEP LOGIN (required by the database, not just this page) ----------
+        let pendingFactor = null;   // set while adding a new device
+
+        async function getFactors() {
+            const { data, error } = await supabaseClient.auth.mfa.listFactors();
+            if (error) throw error;
+            const totp = data.all.filter(f => f.factor_type === 'totp');
+            return { verified: totp.filter(f => f.status === 'verified'), unfinished: totp.filter(f => f.status !== 'verified') };
+        }
+
+        // Creates a new device entry and returns its QR code and key
+        async function beginEnroll() {
+            const { unfinished } = await getFactors();
+            for (const f of unfinished) await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
+            const { data, error } = await supabaseClient.auth.mfa.enroll({
+                factorType: 'totp',
+                issuer: document.querySelector('[data-setting="portalName"]').textContent || 'EskwelaDocs',
+                friendlyName: `Device added ${new Date().toLocaleString('en-PH')}`
+            });
+            if (error) throw error;
+            return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+        }
+
+        async function startSecondStep() {
+            try {
+                const { verified } = await getFactors();
+                const isNew = verified.length === 0;
+                pendingFactor = isNew ? await beginEnroll() : null;
+                if (isNew) {
+                    document.getElementById('enrollQr').src = pendingFactor.qr;
+                    document.getElementById('enrollSecret').textContent = pendingFactor.secret;
+                }
+                document.getElementById('deviceSelect').innerHTML = verified.map(f => `<option value="${esc(f.id)}">${esc(f.friendly_name || 'Authenticator app')}</option>`).join('');
+                document.getElementById('enrollBox').classList.toggle('hidden', !isNew);
+                document.getElementById('deviceBox').classList.toggle('hidden', verified.length < 2);
+                document.getElementById('lostHelp').classList.toggle('hidden', isNew);
+                document.getElementById('codePasskeyBtn').classList.toggle('hidden', isNew || !window.PublicKeyCredential);
+                document.getElementById('authHelp').innerText = isNew
+                    ? 'Set up two-step login. This is required and takes about two minutes.'
+                    : 'Enter the code from your authenticator app.';
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('codeForm').classList.remove('hidden');
+                document.getElementById('mfaCode').focus();
+            } catch (e) {
+                console.error(e);
+                await signOutAdmin();
+                showToast('Could not start two-step login. Please try again.', 'error');
+            }
+        }
+
+        async function verifyCode(factorId, code) {
+            const { error } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId, code });
+            if (!error) return '';
+            return error.status === 429 ? 'Too many attempts. Please wait and try again.'
+                : error.status >= 400 && error.status < 500 ? 'Wrong or expired code. Wait for a new one and try again.'
+                : 'Could not check the code. Please try again.';
+        }
+
+        async function submitCode(e) {
+            e.preventDefault();
+            const btn = document.getElementById('codeBtn');
+            const input = document.getElementById('mfaCode');
+            const isNew = Boolean(pendingFactor);
+            let wait = 0;
+            btn.disabled = true;
+            try {
+                const { data: gate, error: gateError } = await supabaseClient.rpc('code_gate');
+                if (gateError) throw gateError;
+                wait = gate.wait;
+                if (!gate.allowed) throw new Error('locked');
+                const problem = await verifyCode(isNew ? pendingFactor.id : document.getElementById('deviceSelect').value, input.value.trim());
+                if (problem) {
+                    showToast(problem + triesLeft(gate.left), 'error');
+                } else {
+                    wait = 0;
+                    await supabaseClient.rpc('login_success');
+                    resetSignInScreen();
+                    await enterIfRegistrar();
+                    if (isNew) showToast('Two-step login is on. Add a backup device in Settings so you are never locked out.');
+                }
+            } catch (err) {
+                if (err.message !== 'locked') showToast('Could not check the code. Check your connection.', 'error');
+            }
+            input.value = '';
+            btn.disabled = false;
+            if (wait) startWait('codeBtn', 'codeLock', wait);
+        }
+
+        function resetSignInScreen() {
+            pendingFactor = null;
+            stopWait('codeBtn', 'codeLock');
+            if (window.PublicKeyCredential) {
+                document.getElementById('passwordBox').classList.add('hidden');
+                document.getElementById('showPasswordBtn').classList.remove('hidden');
+            }
+            document.getElementById('codeForm').classList.add('hidden');
+            document.getElementById('enrollQr').removeAttribute('src');
+            document.getElementById('enrollSecret').textContent = '';
+            document.getElementById('mfaCode').value = '';
+            cancelAddDevice();
+            if (window.isCloudConfigured()) {
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('authHelp').innerText = 'For authorized registrar staff only.';
+            }
+        }
+
+        // ---------- Devices (Settings page) ----------
+        async function renderDevices() {
+            const box = document.getElementById('devicesSection');
+            box.classList.toggle('hidden', !supabaseClient);
+            if (!supabaseClient) return;
+            renderPasskeys();
+            try {
+                const { verified } = await getFactors();
+                document.getElementById('deviceList').innerHTML = verified.map(f => `
+                    <div class="flex items-center justify-between gap-3 text-sm py-2">
+                        <span><i class="fa-solid fa-mobile-screen text-slate-500"></i> ${esc(f.friendly_name || 'Authenticator app')}</span>
+                        ${verified.length > 1 ? `<button type="button" data-id="${esc(f.id)}" onclick="removeDevice(this.dataset.id)" class="text-sm text-rose-600 underline">Remove</button>` : ''}
+                    </div>`).join('');
+                document.getElementById('backupNote').classList.toggle('hidden', verified.length > 1);
+            } catch (e) {
+                document.getElementById('deviceList').innerHTML = '<p class="text-sm text-rose-600">Could not load your devices.</p>';
+            }
+        }
+
+        async function renderPasskeys() {
+            const list = document.getElementById('passkeyList');
+            const { data, error } = await supabaseClient.rpc('my_passkeys');
+            if (error || !data) { list.innerHTML = '<p class="text-sm text-rose-600">Could not load your passkeys.</p>'; return; }
+            document.getElementById('passkeyLocked').classList.toggle('hidden', data.canManage);
+            document.getElementById('addPasskeyBtn').classList.toggle('hidden', !data.canManage || !window.PublicKeyCredential);
+            document.getElementById('addDeviceBtn').classList.toggle('hidden', !data.canManage);
+            list.innerHTML = data.passkeys.map(p => `
+                <div class="flex items-center justify-between gap-3 text-sm py-2">
+                    <span><i class="fa-solid fa-key text-slate-500"></i> ${esc(p.name || 'Passkey')}
+                        <span class="text-sm text-slate-500">added ${esc(new Date(p.createdAt).toLocaleString('en-PH'))}</span>
+                        ${p.approved ? '' : '<b class="block text-sm text-rose-600">Not approved here. If you did not add this, remove it and change your password.</b>'}</span>
+                    <button type="button" data-id="${esc(p.id)}" onclick="removePasskey(this.dataset.id)" class="text-sm text-rose-600 underline">Remove</button>
+                </div>`).join('');
+        }
+
+        async function addPasskey() {
+            const btn = document.getElementById('addPasskeyBtn');
+            btn.disabled = true;
+            try {
+                const { data, error } = await supabaseClient.auth.registerPasskey();
+                if (error) {
+                    showToast(passkeyCancelled(error) ? 'No passkey was added.'
+                        : error.code === 'passkey_disabled' ? 'Passkeys are not turned on in Supabase yet.'
+                        : error.code === 'webauthn_credential_exists' || error.name === 'InvalidStateError' ? 'This device already has a passkey.'
+                        : `Could not add a passkey: ${error.message}`, 'error');
+                } else {
+                    const { error: refused } = await supabaseClient.rpc('approve_passkey', { p_id: data.id });
+                    if (refused) {
+                        await supabaseClient.auth.passkey.delete({ passkeyId: data.id });
+                        showToast('The passkey was not approved, so it was removed. Please try again.', 'error');
+                    } else {
+                        showToast('Passkey added. You can use it at your next sign-in.');
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Could not add a passkey. Please try again.', 'error');
+            }
+            btn.disabled = false;
+            await renderPasskeys();
+        }
+
+        async function removePasskey(id) {
+            if (!confirm('Remove this passkey? It will stop working here.')) return;
+            const { error } = await supabaseClient.auth.passkey.delete({ passkeyId: id });
+            showToast(error ? 'The passkey was NOT removed. Please try again.' : 'Passkey removed. You can also delete it from your device.', error ? 'error' : 'success');
+            await renderPasskeys();
+        }
+
+        async function addDevice() {
+            try {
+                pendingFactor = await beginEnroll();
+                document.getElementById('addQr').src = pendingFactor.qr;
+                document.getElementById('addSecret').textContent = pendingFactor.secret;
+                document.getElementById('addDeviceBox').classList.remove('hidden');
+                document.getElementById('addCode').focus();
+            } catch (e) {
+                showToast('Could not add a device. Please try again.', 'error');
+            }
+        }
+
+        async function confirmAddDevice() {
+            const code = document.getElementById('addCode').value.trim();
+            if (!pendingFactor || !/^\d{6}$/.test(code)) { showToast('Enter the 6-digit code from the new device.', 'error'); return; }
+            try {
+                const problem = await verifyCode(pendingFactor.id, code);
+                if (problem) { showToast(problem, 'error'); return; }
+                cancelAddDevice();
+                await renderDevices();
+                showToast('Backup device added.');
+            } catch (e) {
+                showToast('Could not add the device. Check your connection.', 'error');
+            }
+        }
+
+        function cancelAddDevice() {
+            pendingFactor = null;
+            document.getElementById('addDeviceBox').classList.add('hidden');
+            document.getElementById('addQr').removeAttribute('src');
+            document.getElementById('addSecret').textContent = '';
+            document.getElementById('addCode').value = '';
+        }
+
+        async function removeDevice(id) {
+            if (!confirm('Remove this device? Its codes will stop working.')) return;
+            const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: id });
+            showToast(error ? 'The device was NOT removed. Please try again.' : 'Device removed.', error ? 'error' : 'success');
+            await renderDevices();
+        }
+
+        function openDemo() {
+            if (!window.isCloudConfigured()) showDashboard();
+        }
+
+        function showDashboard() {
+            isAdminAuthenticated = true;
+            markActive();
+            document.getElementById('adminAuthLock').classList.add('hidden');
+            document.getElementById('adminDashboardContent').classList.remove('hidden');
+            resetIdleTimer();
+            refreshSyncState();
+            refreshData();
+        }
+
+        function hideDashboard() {
+            isAdminAuthenticated = false;
+            clearTimeout(idleTimer);
+            documentRequests = [];
+            resetSignInScreen();
+            document.getElementById('adminAuthLock').classList.remove('hidden');
+            document.getElementById('adminDashboardContent').classList.add('hidden');
+            document.getElementById('adminTableBody').innerHTML = '';
+            document.getElementById('historyList').innerHTML = '';
+            document.getElementById('settingsPanel').classList.add('hidden');
+            document.getElementById('devicesSection').classList.add('hidden');
+            settingsDirty = false;
+            document.getElementById('fullReceiptImg').removeAttribute('src');
+            ['slipBox', 'colBox', 'printArea', 'wkDocs'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+            document.getElementById('walkForm').reset();
+            ['historyModal', 'receiptViewerModal', 'walkInModal', 'slipModal', 'collectionsModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            refreshSyncState();
+        }
+
+        async function signOutAdmin() {
+            hideDashboard();
+            if (supabaseClient) {
+                try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { console.error(e); }
+                try { localStorage.removeItem(KEEP_KEY); } catch (e) {}
+            }
+        }
+
+        function endSession(message) {
+            signOutAdmin();
+            showToast(message, 'error');
+        }
+
+        function resetIdleTimer() {
+            if (!isAdminAuthenticated) return;
+            clearTimeout(idleTimer);
+            const limit = SESSION_MINUTES * 60000;
+            if (keepUntil()) {
+                if (!isKept()) { endSession('Your 12 hours are up. Please sign in again.'); return; }
+                idleTimer = setTimeout(() => endSession('Your 12 hours are up. Please sign in again.'), keepUntil() - Date.now());
+                return;
+            }
+            // Also covers a computer that was asleep, when timers do not run
+            if (Date.now() - lastActive() > limit) { endSession('Signed out after inactivity'); return; }
+            markActive();
+            idleTimer = setTimeout(() => endSession('Signed out after inactivity'), limit);
+        }
+
+        async function refreshData() {
+            if (!isAdminAuthenticated) return;
+            if (!supabaseClient) {
+                documentRequests = loadLocal();
+                renderAdminTable();
+                return;
+            }
+            const all = [], page = 500;
+            for (let from = 0; ; from += page) {
+                const { data, error } = await supabaseClient.from('edulink_requests').select('ref_code,data')
+                    .order('ref_code').range(from, from + page - 1);
+                if (error) { showToast('Could not load requests. Please try again.', 'error'); return; }
+                all.push(...data.map(row => ({ ...row.data, refCode: row.ref_code })));
+                if (data.length < page) break;
+            }
+            if (!isAdminAuthenticated) return;
+            documentRequests = all;
+            renderAdminTable();
+        }
+
+        function renderAdminTable() {
+            if (!isAdminAuthenticated) return;
+
+            const filter = document.getElementById('adminFilterStatus').value;
+            const search = document.getElementById('adminSearchInput').value.trim().toLowerCase();
+            documentRequests.forEach(r => r.status = window.normalizeStatus(r.status));
+            documentRequests.sort((a, b) => new Date(b.requestDate) - new Date(a.requestDate));
+
+            const list = documentRequests.filter(r => {
+                const matchesFilter = (filter === 'ALL' || r.status === filter);
+                const hay = [r.fullName, r.refCode, r.studentId, window.paymentOf(r).method, window.paymentOf(r).ref].join(' ').toLowerCase();
+                return matchesFilter && (!search || hay.includes(search));
+            });
+
+            const count = s => documentRequests.filter(r => r.status === s).length;
+            document.getElementById('statTotal').innerText = documentRequests.length;
+            document.getElementById('statPending').innerText = count('Pending Payment Verification');
+            document.getElementById('statProcessing').innerText = count('Processing Documents');
+            document.getElementById('statCompleted').innerText = count('Ready for Pickup') + count('Completed');
+            const verifiedSum = documentRequests.filter(r => r.status !== 'Pending Payment Verification')
+                .reduce((t, r) => t + Number(r.amount || 0), 0);
+            document.getElementById('statRevenue').innerText = `₱${verifiedSum.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+
+            const tbody = document.getElementById('adminTableBody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr class="block xl:table-row"><td colspan="7" class="block xl:table-cell text-center py-8 text-slate-500">No student requests found.</td></tr>`;
+                return;
+            }
+
+            // The same payment reference on two requests may mean one payment used twice
+            const payKey = r => { const p = window.paymentOf(r); return p.ref ? `${p.method}|${p.ref}`.toLowerCase() : ''; };
+            const payCount = {};
+            documentRequests.forEach(r => { const k = payKey(r); if (k) payCount[k] = (payCount[k] || 0) + 1; });
+
+            const options = r => window.ESKWELADOCS_STATUSES.map(s =>
+                `<option value="${s.id}" ${r.status === s.id ? 'selected' : ''}>${s.short}</option>`).join('');
+
+            tbody.innerHTML = list.map(r => {
+                const ref = esc(r.refCode);
+                const st = window.ESKWELADOCS_STATUSES.find(x => x.id === r.status) || window.ESKWELADOCS_STATUSES[0];
+                const docs = esc(Array.isArray(r.documents) ? r.documents.join(', ') : r.documents);
+                const delivery = r.deliveryAddress
+                    ? `<div class="text-[13px] text-amber-700 mt-1"><i class="fa-solid fa-truck"></i> ${esc(r.deliveryAddress)}${window.mapLink(r.location) ? `<br><a href="${window.mapLink(r.location)}" target="_blank" rel="noopener noreferrer" class="font-semibold underline"><i class="fa-solid fa-map-location-dot"></i> Open map pin</a>` : ''}</div>` : '';
+                return `
+                <tr style="border-left: 4px solid ${st.edge}" class="block xl:table-row p-4 xl:p-0 hover:bg-slate-50 transition">
+                    <td class="block xl:table-cell py-1.5 xl:p-3">
+                        <div class="font-mono font-bold text-brand-900 whitespace-nowrap">${ref}</div>
+                        <div class="text-[13px] text-slate-500">${esc(new Date(r.requestDate).toLocaleString('en-PH'))}</div>
+                    </td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3">
+                        <div class="font-semibold text-slate-800">${esc(r.fullName)}</div>
+                        <div class="text-[13px] text-slate-500">${esc([r.studentId, r.contactNumber].filter(Boolean).join(' • '))}</div>
+                        <div class="text-[13px] text-slate-500">${esc(r.email || '')}</div>
+                        <div class="text-[13px] text-slate-500">${esc([r.academicLevel, r.purpose].filter(Boolean).join(' • '))}</div>
+                    </td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3 xl:max-w-xs text-slate-600">${docs}
+                        <div class="text-[13px] text-slate-500 mt-1">${esc(r.fulfillment || 'On-Campus Pickup')}</div>${delivery}
+                    </td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3 text-base font-bold text-slate-800">${window.peso(r.amount)}</td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3">
+                        <div class="font-semibold text-slate-800">${esc(window.paymentOf(r).method)}</div>
+                        <div class="font-mono text-slate-700">${esc(window.paymentOf(r).ref || (r.source ? '' : 'N/A'))}</div>
+                        ${r.source ? `<div class="text-[13px] text-slate-500">${esc(r.source)}, received by ${esc(r.receivedBy)}</div>` : ''}
+                        ${payCount[payKey(r)] > 1 ? '<div class="text-[13px] font-bold text-rose-600"><i class="fa-solid fa-triangle-exclamation"></i> Reference used more than once</div>' : ''}
+                        ${r.paymentAccount ? `<div class="text-[13px] text-slate-500">to ${esc(window.formatAccount(r.paymentAccount))}</div>` : ''}
+                        ${(r.receiptPath || r.receiptImg) ? `<button data-ref="${ref}" onclick="viewReceipt(this.dataset.ref)" class="text-[13px] text-brand-600 underline hover:text-brand-800 font-medium"><i class="fa-solid fa-image"></i> View Proof</button>` : ''}
+                    </td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3">
+                        <select data-ref="${ref}" onchange="updateRequestStatus(this.dataset.ref, this.value)" aria-label="Status of ${ref}" class="w-full xl:w-auto py-2 px-2 rounded-lg border font-semibold text-sm outline-none focus:ring-2 focus:ring-brand-500 ${st.badge}">${options(r)}</select>
+                    </td>
+                    <td class="block xl:table-cell py-1.5 xl:p-3 xl:text-right whitespace-nowrap">
+                        ${r.status === 'Pending Payment Verification' ? '' : `<button data-ref="${ref}" onclick="openSlip(this.dataset.ref)" title="Payment slip" class="text-slate-600 hover:text-slate-900 py-2 mr-4 xl:mr-0 xl:px-2" aria-label="Payment slip for ${ref}"><i class="fa-solid fa-print"></i> <span class="xl:hidden text-sm">Slip</span></button>`}
+                        <button data-ref="${ref}" onclick="deleteRequest(this.dataset.ref)" title="Delete request" class="text-rose-500 hover:text-rose-700 py-2 xl:px-2" aria-label="Delete ${ref}"><i class="fa-solid fa-trash"></i> <span class="xl:hidden text-sm">Delete</span></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function updateRequestStatus(refCode, newStatus) {
+            const req = documentRequests.find(r => r.refCode === refCode);
+            if (!req) return;
+            if (supabaseClient) {
+                const { error } = await supabaseClient.rpc('set_request_status', { p_ref: refCode, p_status: newStatus });
+                if (error) {
+                    renderAdminTable();   // put the dropdown back to the real status
+                    showToast(`Status of ${refCode} was NOT changed. Please try again.`, 'error');
+                    return;
+                }
+            }
+            req.status = newStatus;
+            if (newStatus === 'Pending Payment Verification') delete req.verifiedAt;
+            else req.verifiedAt = req.verifiedAt || new Date().toISOString();
+            if (!supabaseClient) saveLocal();
+            renderAdminTable();
+            showToast(`Updated ${refCode} to ${newStatus}`);
+        }
+
+        async function viewReceipt(refCode) {
+            const req = documentRequests.find(r => r.refCode === refCode);
+            if (!req) return;
+            let src = '';
+            if (req.receiptPath && supabaseClient) {
+                // Private file: a link that works for 60 seconds, for registrars only
+                const { data, error } = await supabaseClient.storage.from('receipts').createSignedUrl(req.receiptPath, 60);
+                if (error) { showToast('Could not open the receipt.', 'error'); return; }
+                src = data.signedUrl;
+            } else if (typeof req.receiptImg === 'string' && req.receiptImg.startsWith('data:image/')) {
+                src = req.receiptImg;
+            }
+            if (!src) return;
+            document.getElementById('fullReceiptImg').src = src;
+            toggleModal('receiptViewerModal');
+        }
+
+        async function deleteRequest(refCode) {
+            if (!confirm(`Permanently delete request ${refCode}? This cannot be undone.`)) return;
+            const req = documentRequests.find(r => r.refCode === refCode);
+            if (!req) return;
+            let receiptLeft = false;
+            if (supabaseClient) {
+                const { data, error } = await supabaseClient.from('edulink_requests').delete().eq('ref_code', refCode).select('ref_code');
+                if (error || !data.length) { showToast(`${refCode} was NOT deleted. Please try again.`, 'error'); return; }
+                if (req.receiptPath) {
+                    const rm = await supabaseClient.storage.from('receipts').remove([req.receiptPath]);
+                    receiptLeft = Boolean(rm.error);
+                }
+            }
+            documentRequests = documentRequests.filter(r => r.refCode !== refCode);
+            if (!supabaseClient) saveLocal();
+            renderAdminTable();
+            showToast(receiptLeft ? `${refCode} deleted, but its receipt image could not be removed.` : `Request ${refCode} deleted`, receiptLeft ? 'error' : 'success');
+        }
+
+        // ---------- WALK-IN PAYMENTS (cashier) ----------
+        let walkDocs = [];
+        let walkEntry = '';
+        let walkSaving = false;
+
+        async function openWalkIn() {
+            let s;
+            try { s = await window.loadPortalSettings(supabaseClient); }
+            catch (e) { showToast('Could not load the prices. Please try again.', 'error'); return; }
+            if (!isAdminAuthenticated) return;
+            walkDocs = s.documents;
+            walkEntry = crypto.randomUUID();   // stops the same payment being saved twice
+            el('walkForm').reset();
+            el('wkDocs').innerHTML = walkDocs.map((d, i) => `
+                <label class="flex items-center gap-3 p-2.5 text-sm cursor-pointer"><input type="checkbox" value="${i}" class="wk-doc w-4 h-4">
+                    <span class="flex-1">${esc(d.name)}</span><b>${window.peso(d.price)}</b></label>`).join('');
+            const methods = ['Cash', ...s.paymentMethods.map(m => m.name).filter(n => n !== 'Cash')];
+            el('wkMethod').innerHTML = methods.map(m => `<option>${esc(m)}</option>`).join('');
+            updateWalkTotal();
+            el('walkInModal').classList.remove('hidden');
+            el('wkName').focus();
+        }
+
+        function closeWalkIn() {
+            if (walkSaving) return;
+            if ((el('wkName').value || walkPicked().length) && !confirm('Close without saving this walk-in?')) return;
+            el('walkInModal').classList.add('hidden');
+        }
+
+        const walkPicked = () => [...document.querySelectorAll('.wk-doc:checked')].map(c => walkDocs[c.value]);
+        // Whole centavos avoid rounding errors
+        const cents = n => Math.round(Number(n || 0) * 100);
+        const walkTotal = () => walkPicked().reduce((t, d) => t + cents(d.price), 0);
+
+        function updateWalkTotal() {
+            const cash = el('wkMethod').value === 'Cash', total = walkTotal(), given = el('wkCash').value;
+            el('wkTotal').textContent = window.peso(total / 100);
+            el('wkCashBox').classList.toggle('hidden', !cash);
+            el('wkRefBox').classList.toggle('hidden', cash);
+            el('wkCash').required = cash;
+            el('wkRef').required = !cash;
+            const left = cents(given) - total, show = cash && given !== '' && total > 0;
+            el('wkChange').classList.toggle('hidden', !show);
+            el('wkChange').classList.toggle('text-rose-600', left < 0);
+            el('wkChange').classList.toggle('text-emerald-700', left >= 0);
+            el('wkChange').textContent = left < 0 ? `Short by ${window.peso(-left / 100)}` : `Change: ${window.peso(left / 100)}`;
+        }
+
+        async function saveWalkIn(e) {
+            e.preventDefault();
+            if (walkSaving) return;
+            const docs = walkPicked(), cash = el('wkMethod').value === 'Cash', total = walkTotal();
+            if (!docs.length) { showToast('Choose at least one document.', 'error'); return; }
+            if (cash && cents(el('wkCash').value) < total) { showToast('The cash received is less than the total.', 'error'); return; }
+            const ref = el('wkRef').value.replace(/\s+/g, '');
+            if (!cash && !/^[A-Za-z0-9-]{4,40}$/.test(ref)) { showToast('Check the payment reference number.', 'error'); return; }
+            if (!cash && documentRequests.some(r => window.paymentOf(r).method === el('wkMethod').value && window.paymentOf(r).ref.toLowerCase() === ref.toLowerCase())
+                && !confirm('This payment reference is already on another request. Save it anyway?')) return;
+            const p = {
+                entryId: walkEntry, fullName: el('wkName').value.trim(), studentId: el('wkStudent').value.trim(),
+                academicLevel: el('wkLevel').value, yearAttended: el('wkYear').value, contactNumber: el('wkPhone').value, email: '',
+                purpose: el('wkPurpose').value, documents: docs.map(d => d.name), amount: total / 100,
+                paymentMethod: el('wkMethod').value, paymentRef: cash ? '' : ref,
+                cashReceived: cash ? cents(el('wkCash').value) / 100 : null, consent: el('wkConsent').checked
+            };
+            const btn = el('wkSave');
+            walkSaving = btn.disabled = true;
+            try {
+                let rec;
+                if (supabaseClient) {
+                    const { data, error } = await supabaseClient.rpc('walk_in_request', { p });
+                    if (error) {
+                        showToast(error.code === 'P0001' ? `Not saved: ${error.message}.` : 'Not confirmed. Check your internet, then press Save again. It will not be saved twice.', 'error');
+                        return;
+                    }
+                    rec = data;
+                } else {
+                    const now = new Date().toISOString();
+                    rec = { ...p, refCode: `ED-DEMO-${Math.random().toString(36).slice(2, 10).toUpperCase()}`, source: 'Walk-in', items: docs.map(d => ({ name: d.name, price: d.price })),
+                        fulfillment: 'Pick up at school', deliveryFee: 0, change: cash ? (cents(p.cashReceived) - total) / 100 : null,
+                        receivedBy: 'demo registrar', status: 'Processing Documents', requestDate: now, verifiedAt: now, consentAt: now };
+                }
+                if (!isAdminAuthenticated) return;
+                documentRequests = [...documentRequests.filter(r => r.refCode !== rec.refCode), rec];
+                if (!supabaseClient) saveLocal();
+                renderAdminTable();
+                el('walkInModal').classList.add('hidden');
+                el('walkForm').reset();
+                openSlip(rec.refCode);
+            } catch (err) {
+                console.error(err);
+                showToast('Not confirmed. Check your internet, then press Save again. It will not be saved twice.', 'error');
+            } finally {
+                walkSaving = btn.disabled = false;
+            }
+        }
+
+        // ---------- PAYMENT SLIP ----------
+        const slipLine = (a, b) => `<div class="line"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+
+        function openSlip(refCode) {
+            const r = documentRequests.find(x => x.refCode === refCode);
+            if (!r) return;
+            const names = Array.isArray(r.documents) ? r.documents : [r.documents];
+            const paid = window.paymentOf(r);
+            el('slipBox').innerHTML = `<div class="slip">
+                <h4>${esc(document.querySelector('header [data-setting="schoolName"]').textContent)}</h4>
+                <div class="center">Payment acknowledgment</div><hr>
+                ${slipLine('Reference', r.refCode)}
+                ${slipLine('Date paid', new Date(r.verifiedAt || r.requestDate).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }))}
+                ${slipLine('Name', r.fullName)}
+                ${slipLine('Student no.', r.studentId)}<hr>
+                ${r.items ? r.items.map(i => slipLine(i.name, window.peso(i.price))).join('') : names.map(n => slipLine(n, '')).join('')}
+                ${Number(r.deliveryFee) ? slipLine(`Delivery (${r.fulfillment})`, window.peso(r.deliveryFee)) : ''}<hr>
+                <div class="big">${slipLine('Total', window.peso(r.amount))}</div>
+                ${slipLine('Paid with', paid.method)}
+                ${paid.ref ? slipLine('Payment ref.', paid.ref) : ''}
+                ${r.cashReceived != null ? slipLine('Cash', window.peso(r.cashReceived)) + slipLine('Change', window.peso(r.change)) : ''}
+                ${r.receivedBy ? slipLine('Received by', r.receivedBy) : ''}<hr>
+                <div class="center">Track your request at ${esc((location.host + location.pathname).replace(/\/[^/]*$/, ''))} with the reference and student number above.</div>
+                <div class="center" style="margin-top:6px"><b>This is not an official receipt or invoice.</b></div>
+            </div>`;
+            el('slipModal').classList.remove('hidden');
+        }
+
+        function printNode(id, widthMm) {
+            const area = el('printArea');
+            area.innerHTML = el(id).innerHTML;
+            area.style.maxWidth = `${Number(widthMm)}mm`;
+            document.body.classList.add('printing');
+            window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); area.innerHTML = ''; }, { once: true });
+            window.print();
+        }
+
+        // ---------- DAILY COLLECTIONS ----------
+        const phDay = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+
+        async function openCollections() {
+            await refreshData();   // include payments taken on other computers
+            if (!isAdminAuthenticated) return;
+            el('colDate').value = phDay(Date.now());
+            renderCollections();
+            el('collectionsModal').classList.remove('hidden');
+        }
+
+        function renderCollections() {
+            const day = el('colDate').value;
+            const list = documentRequests.filter(r => r.status !== 'Pending Payment Verification' && phDay(r.verifiedAt || r.updatedAt || r.requestDate) === day);
+            const groups = {};
+            for (const r of list) {
+                const g = groups[window.paymentOf(r).method || 'Other'] ||= { n: 0, sum: 0 };
+                g.n++; g.sum += cents(r.amount);
+            }
+            const names = Object.keys(groups).sort((a, b) => (b === 'Cash') - (a === 'Cash') || a.localeCompare(b));
+            const row = (a, n, sum, bold) => `<tr class="border-t border-slate-200 ${bold ? 'font-bold' : ''}"><td class="py-2">${esc(a)}</td><td class="py-2 text-center">${n}</td><td class="py-2 text-right">${window.peso(sum / 100)}</td></tr>`;
+            el('colBox').innerHTML = `
+                <h4 class="font-bold">${esc(document.querySelector('header [data-setting="schoolName"]').textContent)}: payments accepted on ${esc(day)}</h4>
+                <table class="w-full text-sm mt-2" style="width:100%"><thead><tr><th class="text-left py-2">Paid with</th><th class="py-2">Payments</th><th class="text-right py-2">Amount</th></tr></thead><tbody>
+                ${names.map(n => row(n, groups[n].n, groups[n].sum)).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-500">No payments accepted on this day.</td></tr>'}
+                ${row('Total', list.length, list.reduce((t, r) => t + cents(r.amount), 0), true)}</tbody></table>
+                <p class="text-sm text-slate-500 mt-2">Count your cash drawer against the Cash line. Deleted requests are not included, but stay in History.</p>`;
+        }
+
+        async function showHistory() {
+            if (!supabaseClient) { showToast('History is recorded once the secure database is set up.', 'error'); return; }
+            const { data, error } = await supabaseClient.from('request_audit').select('*').order('id', { ascending: false }).limit(100);
+            if (error) { showToast('Could not load the history.', 'error'); return; }
+            document.getElementById('historyList').innerHTML = data.length ? data.map(h => `
+                <div class="py-2.5">
+                    <div><b class="font-mono text-brand-900">${esc(h.ref_code)}</b> ${esc(h.action)}${h.old_status || h.new_status ? `: ${[h.old_status, h.new_status].filter(Boolean).map(esc).join(' → ')}` : ''}</div>
+                    <div class="text-slate-500 break-words">${esc(h.actor || 'Supabase dashboard')} • ${esc(new Date(h.at).toLocaleString('en-PH'))}</div>
+                </div>`).join('') : '<p class="py-6 text-center text-slate-500">No changes yet.</p>';
+            document.getElementById('historyModal').classList.remove('hidden');
+        }
+
+        // ---------- SETTINGS ----------
+        let settingsDirty = false;
+        let settingsImages = { logo: '' };
+        const el = id => document.getElementById(id);
+        const TEXT_FIELDS = { setSchoolName: 'schoolName', setSchoolYear: 'schoolYear', setPortalName: 'portalName', setTagline: 'tagline', setPrivacyContact: 'privacyContact', setThemeColor: 'themeColor' };
+
+        async function showBranding() {
+            try { window.applyBranding(await window.loadPortalSettings(supabaseClient), 'Registrar'); }
+            catch (e) { console.error('Settings failed to load:', e); }
+        }
+
+        async function openSettings() {
+            let s;
+            try { s = await window.loadPortalSettings(supabaseClient, true); }
+            catch (e) { showToast('Could not load the settings. Please try again.', 'error'); return; }
+            if (!isAdminAuthenticated) return;
+            for (const [id, key] of Object.entries(TEXT_FIELDS)) el(id).value = s[key] || '';
+            el('wayRows').innerHTML = '';
+            s.deliveryMethods.forEach(addWayRow);
+            el('setRequestsOpen').checked = s.requestsOpen;
+            setImage('logo', s.logo);
+            el('payRows').innerHTML = '';
+            s.paymentMethods.forEach(addPayRow);
+            el('docRows').innerHTML = '';
+            s.documents.forEach(addDocRow);
+            previewColor();
+            renderDevices();
+            settingsDirty = false;
+            el('adminDashboardContent').classList.add('hidden');
+            el('settingsPanel').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function closeSettings() {
+            if (settingsDirty && !confirm('Leave without saving your changes?')) return;
+            settingsDirty = false;
+            cancelAddDevice();
+            el('settingsPanel').classList.add('hidden');
+            el('devicesSection').classList.add('hidden');
+            el('adminDashboardContent').classList.remove('hidden');
+        }
+
+        function addDocRow(d) {
+            const isNew = !d;
+            d = d || { name: '', price: '', active: true };
+            const row = document.createElement('div');
+            row.className = 'doc-row flex flex-wrap items-center gap-2';
+            row.innerHTML = `
+                <input type="text" aria-label="Document name" placeholder="Document name" required maxlength="120" value="${esc(d.name)}" class="doc-name flex-1 min-w-[180px] text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                <input type="number" aria-label="Price in pesos" placeholder="Price" required min="0" max="100000" step="0.01" value="${esc(d.price)}" class="doc-price w-28 text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500">
+                <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" class="doc-active w-4 h-4" ${d.active ? 'checked' : ''}> Show</label>
+                <button type="button" aria-label="Remove document" onclick="this.closest('.doc-row').remove(); settingsDirty = true" class="text-rose-500 hover:text-rose-700 p-2"><i class="fa-solid fa-trash"></i></button>`;
+            el('docRows').appendChild(row);
+            if (isNew) { settingsDirty = true; row.querySelector('.doc-name').focus(); }
+        }
+
+        function addWayRow(w) {
+            const isNew = !w;
+            if (isNew && document.querySelectorAll('.way-row').length >= 12) { showToast('You can add up to 12 delivery options.', 'error'); return; }
+            w = w || { name: '', fee: 0, needsAddress: true, note: '', active: true };
+            const input = 'text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500';
+            const row = document.createElement('div');
+            row.className = 'way-row border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2';
+            row.innerHTML = `
+                <input type="text" list="deliveryNames" aria-label="Delivery option name" placeholder="LBC, Lalamove..." required maxlength="60" value="${esc(w.name)}" class="way-name flex-1 min-w-[180px] ${input}">
+                <input type="number" aria-label="Delivery fee in pesos" placeholder="Fee" required min="0" max="100000" step="0.01" value="${esc(w.fee)}" class="way-fee w-28 ${input}">
+                <input type="text" aria-label="Note shown to students" placeholder="Note shown to students (optional)" maxlength="120" value="${esc(w.note)}" class="way-note w-full md:w-72 ${input}">
+                <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" class="way-address w-4 h-4" ${w.needsAddress ? 'checked' : ''}> Needs address</label>
+                <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" class="way-active w-4 h-4" ${w.active ? 'checked' : ''}> Show</label>
+                <button type="button" aria-label="Remove delivery option" onclick="this.closest('.way-row').remove(); settingsDirty = true" class="text-rose-500 hover:text-rose-700 p-2"><i class="fa-solid fa-trash"></i></button>`;
+            el('wayRows').appendChild(row);
+            if (isNew) { settingsDirty = true; row.querySelector('.way-name').focus(); }
+        }
+
+        function setImage(key, value) {
+            if (settingsImages[key] !== value) settingsDirty = true;
+            settingsImages[key] = value || '';
+            const has = window.isImageData(value);
+            el(key + 'Preview').classList.toggle('hidden', !has);
+            el(key + 'Remove').classList.toggle('hidden', !has);
+            if (has) el(key + 'Preview').src = value; else el(key + 'Preview').removeAttribute('src');
+            if (!value) el(key + 'File').value = '';
+        }
+
+        // Shrinks a picked image so pages stay fast. The logo keeps transparency.
+        function readImage(file, size, type) {
+            return new Promise((resolve, reject) => {
+                if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+                    reject(new Error('Use a PNG, JPG or WebP image of 10 MB or less.'));
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That image could not be opened.')); };
+                img.onload = () => {
+                    const k = Math.min(1, size / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(img.width * k));
+                    c.height = Math.max(1, Math.round(img.height * k));
+                    const g = c.getContext('2d');
+                    if (type === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+                    g.drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url);
+                    resolve(c.toDataURL(type, 0.9));
+                };
+                img.src = url;
+            });
+        }
+
+        async function pickImage(key, input) {
+            if (!input.files[0]) return;
+            try { setImage(key, await readImage(input.files[0], 320, 'image/png')); }
+            catch (e) { showToast(e.message, 'error'); input.value = ''; }
+        }
+
+        function addPayRow(m) {
+            const isNew = !m;
+            if (isNew && document.querySelectorAll('.pay-row').length >= 8) { showToast('You can add up to 8 payment methods.', 'error'); return; }
+            m = m || { name: '', accountName: '', accountNumber: '', qr: '', active: true };
+            const input = 'w-full text-sm p-2.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500';
+            const label = 'block text-sm font-semibold text-slate-700';
+            const row = document.createElement('div');
+            row.className = 'pay-row border border-slate-200 rounded-lg p-4 grid grid-cols-1 md:grid-cols-3 gap-3';
+            row.innerHTML = `
+                <label class="${label}">Method<input type="text" list="methodNames" placeholder="GCash, Maya, BDO..." required maxlength="40" value="${esc(m.name)}" class="pay-name mt-1 font-normal ${input}"></label>
+                <label class="${label}">Account name<input type="text" required maxlength="120" value="${esc(m.accountName)}" class="pay-account mt-1 font-normal ${input}"></label>
+                <label class="${label}">Account or mobile number<input type="text" inputmode="numeric" required maxlength="34" pattern="[0-9][0-9 \\-]{3,33}" title="Numbers, spaces and dashes only" value="${esc(m.accountNumber)}" class="pay-number mt-1 font-normal ${input}"></label>
+                <div class="md:col-span-3 flex flex-wrap items-center gap-4 text-sm">
+                    <img alt="QR code preview" class="pay-preview hidden w-14 h-14 object-contain border border-slate-200 rounded-lg bg-white">
+                    <label class="text-sm font-semibold text-slate-700">QR code (optional)<input type="file" accept="image/png,image/jpeg,image/webp" class="pay-file block mt-1 text-sm font-normal"></label>
+                    <button type="button" class="pay-clear hidden text-sm text-rose-600 underline">Remove QR</button>
+                    <label class="flex items-center gap-1.5 md:ml-auto"><input type="checkbox" class="pay-active w-4 h-4" ${m.active ? 'checked' : ''}> Show</label>
+                    <button type="button" aria-label="Remove payment method" class="pay-remove text-rose-500 hover:text-rose-700 p-2"><i class="fa-solid fa-trash"></i></button>
+                </div>`;
+            const part = c => row.querySelector(c);
+            const setQr = v => {
+                row.qrData = window.isImageData(v) ? v : '';
+                part('.pay-preview').classList.toggle('hidden', !row.qrData);
+                part('.pay-clear').classList.toggle('hidden', !row.qrData);
+                if (row.qrData) part('.pay-preview').src = row.qrData; else { part('.pay-preview').removeAttribute('src'); part('.pay-file').value = ''; }
+            };
+            setQr(m.qr);
+            part('.pay-file').onchange = async e => {
+                if (!e.target.files[0]) return;
+                try { setQr(await readImage(e.target.files[0], 700, 'image/jpeg')); settingsDirty = true; }
+                catch (err) { showToast(err.message, 'error'); e.target.value = ''; }
+            };
+            part('.pay-clear').onclick = () => { setQr(''); settingsDirty = true; };
+            part('.pay-remove').onclick = () => { row.remove(); settingsDirty = true; };
+            el('payRows').appendChild(row);
+            if (isNew) { settingsDirty = true; part('.pay-name').focus(); }
+        }
+
+        function previewColor() {
+            const ok = window.contrastWithWhite(el('setThemeColor').value) >= 4.5;
+            el('colorNote').classList.toggle('hidden', ok);
+            return ok;
+        }
+
+        async function submitSettings(e) {
+            e.preventDefault();
+            if (!previewColor()) { showToast('Pick a darker school color.', 'error'); return; }
+            const s = {
+                ...settingsImages,
+                deliveryMethods: Array.from(document.querySelectorAll('.way-row'), r => ({
+                    name: r.querySelector('.way-name').value.trim(),
+                    fee: Number(r.querySelector('.way-fee').value),
+                    note: r.querySelector('.way-note').value.trim(),
+                    needsAddress: r.querySelector('.way-address').checked,
+                    active: r.querySelector('.way-active').checked
+                })),
+                requestsOpen: el('setRequestsOpen').checked,
+                paymentMethods: Array.from(document.querySelectorAll('.pay-row'), r => ({
+                    name: r.querySelector('.pay-name').value.trim(),
+                    accountName: r.querySelector('.pay-account').value.trim(),
+                    accountNumber: r.querySelector('.pay-number').value.trim(),
+                    qr: r.qrData,
+                    active: r.querySelector('.pay-active').checked
+                })),
+                documents: Array.from(document.querySelectorAll('.doc-row'), r => ({
+                    name: r.querySelector('.doc-name').value.trim(),
+                    price: Number(r.querySelector('.doc-price').value),
+                    active: r.querySelector('.doc-active').checked
+                }))
+            };
+            for (const [id, key] of Object.entries(TEXT_FIELDS)) s[key] = el(id).value.trim();
+            const btn = el('saveSettingsBtn');
+            btn.disabled = true; btn.innerText = 'Saving...';
+            try {
+                await window.savePortalSettings(supabaseClient, s);
+                settingsDirty = false;
+                window.applyBranding(s, 'Registrar');
+                showToast(s.requestsOpen ? 'Settings saved. Requests are open.' : 'Settings saved. Requests are closed.');
+            } catch (err) {
+                showToast(`Not saved: ${err.message || 'connection problem'}`, 'error');
+            }
+            btn.disabled = false; btn.innerText = 'Save Settings';
+        }
+
+        function exportDataCSV() {
+            if (documentRequests.length === 0) { showToast('Nothing to export yet.', 'error'); return; }
+            const cell = v => {
+                let t = String(v ?? '');
+                if (/^[=+\-@]/.test(t)) t = "'" + t;          // stop spreadsheet formula injection
+                return `"${t.replace(/"/g, '""')}"`;
+            };
+            const headers = ['RefCode', 'Student ID', 'Full Name', 'Contact', 'Email', 'Level', 'Year', 'Documents', 'Purpose', 'Delivery', 'Delivery Fee', 'Delivery Address', 'Map Pin', 'Amount', 'Payment Method', 'Paid To', 'Payment Ref', 'Status', 'Date', 'Source', 'Received By', 'Payment Accepted'];
+            const rows = documentRequests.map(r => [
+                r.refCode, r.studentId, r.fullName, r.contactNumber, r.email, r.academicLevel, r.yearAttended,
+                Array.isArray(r.documents) ? r.documents.join('; ') : r.documents,
+                r.purpose, r.fulfillment, r.deliveryFee, r.deliveryAddress, window.mapLink(r.location), r.amount, window.paymentOf(r).method, r.paymentAccount, window.paymentOf(r).ref, r.status, r.requestDate, r.source || 'Online', r.receivedBy, r.verifiedAt
+            ].map(cell).join(','));
+            const blob = new Blob(['\ufeff' + [headers.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `EskwelaDocs_Requests_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+
+        function refreshSyncState() {
+            const dot = document.getElementById('syncDot');
+            const text = document.getElementById('syncText');
+            const live = Boolean(supabaseClient);
+            dot.className = `w-2 h-2 rounded-full ${live && isAdminAuthenticated ? 'bg-emerald-400' : 'bg-amber-400'}`;
+            text.innerText = !window.isCloudConfigured() ? 'Demo Mode' : !live ? 'Not connected' : isAdminAuthenticated ? 'Signed in' : 'Signed out';
+        }
+
+        function toggleModal(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-triangle-exclamation text-white';
+            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-semibold flex items-center gap-2`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${esc(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4500);
+        }
+    </script>
+</body>
+</html>
