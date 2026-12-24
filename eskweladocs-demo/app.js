@@ -145,6 +145,7 @@ window.resetDemo = function () {
     ];
     localStorage.setItem('edulink_requests', JSON.stringify(rows));
     localStorage.removeItem('eskweladocs_demo_settings');
+    localStorage.removeItem('eskweladocs_demo_records');
 };
 if (window.isPublicDemo()) {
     try { if (!localStorage.getItem('edulink_requests')) window.resetDemo(); } catch (e) { console.warn('Demo data not saved', e); }

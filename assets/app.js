@@ -43,13 +43,14 @@
       wide:true
     },
     {
-      title:'Edulink Document Request Portal',
+      title:'EskwelaDocs',
       icon:'file-check-2',
-      desc:'An online portal for private schools in the Philippines where students and alumni request official documents (TOR, Form 137, diplomas), pay through GCash, and track their status. Registrar staff verify payments, update progress and export records from a PIN-protected dashboard, with optional Supabase cloud sync.',
-      tags:['HTML','Tailwind CSS','JavaScript','Supabase','GCash Flow'],
+      desc:'A school document system for Philippine schools. Students and alumni request documents online, pay by e-wallet or bank, and track their status. Registrars verify payments, accept walk-ins, keep student records and grades, and generate certificates and transcripts ready to print and sign. Installs like an app, with two-step or fingerprint sign-in.',
+      tags:['Tailwind CSS','JavaScript','Supabase','PWA','Document Generation'],
       meta:'Developer · 2026',
-      mock:'edulink',
-      code:'https://github.com/gelobojabe-glitch/school-doc-portal.2'
+      mock:'eskweladocs',
+      live:'eskweladocs-demo/',
+      liveLabel:'Open the demo'
     },
     {
       title:'Vendo Printing Machine',
@@ -179,10 +180,10 @@
       <span class="mt-2 font-mono text-[9px] text-mute/70">Interface preview · sample items</span>
     </div>`;
 
-  mocks.edulink = `
+  mocks.eskweladocs = `
     <div class="relative h-full w-full overflow-hidden">
-      <img src="assets/img/edulink-admin.jpg" alt="Edulink registrar dashboard showing request totals and a table of document requests" class="absolute left-4 top-4 w-[86%] rounded-lg shadow-2xl shadow-black/60 ring-1 ring-line" loading="lazy">
-      <img src="assets/img/edulink-form.jpg" alt="Edulink student request form for official school documents" class="absolute bottom-[-30%] right-4 w-[52%] rounded-lg shadow-2xl shadow-black/70 ring-1 ring-line" loading="lazy">
+      <img src="assets/img/eskweladocs-admin.jpg" alt="EskwelaDocs registrar dashboard showing request totals and a table of document requests" class="absolute left-4 top-4 w-[86%] rounded-lg shadow-2xl shadow-black/60 ring-1 ring-line" loading="lazy">
+      <img src="assets/img/eskweladocs-maker.jpg" alt="EskwelaDocs document maker showing a transcript of records" class="absolute bottom-[-30%] right-4 w-[52%] rounded-lg shadow-2xl shadow-black/70 ring-1 ring-line" loading="lazy">
       <span class="absolute bottom-2 left-4 rounded bg-bg/80 px-1.5 py-0.5 font-mono text-[10px] text-mute">Sample data shown</span>
     </div>`;
 
@@ -238,7 +239,7 @@
           ${p.code ? `<a href="${p.code}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="View code for ${p.title} on GitHub">
             <i data-lucide="github" class="h-4 w-4"></i> View code
           </a>` : p.live ? `<a href="${p.live}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="Open ${p.title} in a new tab">
-            <i data-lucide="external-link" class="h-4 w-4"></i> Open the module
+            <i data-lucide="external-link" class="h-4 w-4"></i> ${p.liveLabel || 'Open the module'}
           </a>` : p.design ? `<a href="#design" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan">
             <i data-lucide="images" class="h-4 w-4"></i> See the designs
           </a>` : `<a href="#contact" class="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink/95 text-sm font-medium text-bg transition hover:bg-cyan" aria-label="Ask Mark about ${p.title}">
